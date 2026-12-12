@@ -7,7 +7,7 @@ import type { ExtractedTransaction } from "@/types/transaction";
 export type { ExtractedTransaction } from "@/types/transaction";
 
 const GEMINI_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent";
+  "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
 
 const RESPONSE_SCHEMA = {
   type: "object",
