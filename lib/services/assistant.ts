@@ -1,7 +1,8 @@
 import { getCategoryConfig } from "@/constants/categories";
+import type { Account } from "@/lib/services/accounts";
 import type { Budget } from "@/lib/services/budgets";
 import type { Transaction } from "@/lib/services/transactions";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/lib/utils/utils";
 import { format, isSameMonth, subDays } from "date-fns";
 
 const GEMINI_URL =
@@ -10,6 +11,7 @@ const GEMINI_URL =
 function buildContext(
   transactions: Transaction[],
   budget: Budget | null,
+  accounts: Account[],
   currency: string
 ) {
   const now = new Date();
@@ -18,6 +20,23 @@ function buildContext(
   const thisMonthExpense = transactions
     .filter((tx) => tx.type === "EXPENSE" && isSameMonth(new Date(tx.date), now))
     .reduce((sum, tx) => sum + tx.amount, 0);
+  const thisMonthIncome = transactions
+    .filter((tx) => tx.type === "INCOME" && isSameMonth(new Date(tx.date), now))
+    .reduce((sum, tx) => sum + tx.amount, 0);
+
+  const totalBalance = accounts.reduce((sum, a) => sum + (a.balance ?? 0), 0);
+  const accountLines =
+    accounts.length > 0
+      ? accounts
+          .map(
+            (a) =>
+              `- ${a.name} (${a.type}${a.is_default ? ", default" : ""}): ${formatPrice(
+                a.balance,
+                currency
+              )}`
+          )
+          .join("\n")
+      : "No accounts found.";
 
   const spentByCategory: Record<string, number> = {};
   let income = 0;
@@ -59,17 +78,27 @@ function buildContext(
     )
     .join("\n");
 
-  return `Last 30 days summary:
+  return `Today's date: ${format(now, "d MMM yyyy")}
+
+Accounts & balances:
+Total balance: ${formatPrice(totalBalance, currency)}
+${accountLines}
+
+This month (${format(now, "MMMM yyyy")}):
+Total income: ${formatPrice(thisMonthIncome, currency)}
+Total expense: ${formatPrice(thisMonthExpense, currency)}
+
+Last 30 days summary:
 Total income: ${formatPrice(income, currency)}
 Total expense: ${formatPrice(expense, currency)}
 
-Spending by category:
+Spending by category (last 30 days):
 ${categoryLines || "No expenses recorded."}
 
 Monthly budget:
 ${budgetLine}
 
-Recent transactions:
+Recent transactions (last 30 days):
 ${txLines || "No transactions recorded."}`;
 }
 
@@ -77,14 +106,15 @@ export async function askAssistant(
   question: string,
   transactions: Transaction[],
   budget: Budget | null,
+  accounts: Account[],
   currency: string
 ) {
   const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
   if (!apiKey) throw new Error("Missing EXPO_PUBLIC_GEMINI_API_KEY");
 
-  const context = buildContext(transactions, budget, currency);
+  const context = buildContext(transactions, budget, accounts, currency);
 
-  const prompt = `You are a helpful personal finance assistant inside the Welth app. Answer the user's question using only the financial data below. Be concise and specific with numbers. If the data doesn't answer the question, say so.
+  const prompt = `You are a helpful personal finance assistant inside the Spendly app. Answer the user's question using only the financial data below. Be concise and specific with numbers. If the data doesn't answer the question, say so.
 
 ${context}
 

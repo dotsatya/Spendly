@@ -1,33 +1,44 @@
+import { GradientIconButton } from '@/components/add-transaction/GradientIconButton';
+import { AI_GRADIENT, COLORS, RECORDING_GRADIENT } from '@/constants/theme';
 import {
   extractTransactionFromVoice,
   ExtractedTransaction,
-} from "@/lib/services/extractTransaction";
-import { GradientIconButton } from "@/components/add-transaction/GradientIconButton";
-import { AI_GRADIENT, RECORDING_GRADIENT, COLORS } from "@/constants/theme";
-import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
-import { File } from "expo-file-system";
+} from '@/lib/services/extractTransaction';
+import { useThemeColors } from '@/lib/theme';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioRecorder,
-} from "expo-audio";
-import { BlurView } from "expo-blur";
-import { LinearGradient } from "expo-linear-gradient";
-import { useEffect, useState } from "react";
-import { Modal, Text, TouchableOpacity, View } from "react-native";
+} from 'expo-audio';
+import { File } from 'expo-file-system';
+import { LinearGradient } from 'expo-linear-gradient';
+import { X } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { Modal, Pressable, Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withRepeat,
   withSequence,
   withTiming,
-} from "react-native-reanimated";
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-type Status = "idle" | "recording" | "processing" | "error";
+type Status = 'idle' | 'recording' | 'processing' | 'error';
 
-function PulseRing({ delay, active }: { delay: number; active: boolean }) {
+const WAVE_BARS = [
+  { delay: 0, peak: 22 },
+  { delay: 140, peak: 30 },
+  { delay: 280, peak: 18 },
+  { delay: 90, peak: 28 },
+  { delay: 210, peak: 20 },
+];
+
+function PulseRing({ delay, active, color }: { delay: number; active: boolean; color: string }) {
   const progress = useSharedValue(0);
 
   useEffect(() => {
@@ -35,35 +46,82 @@ function PulseRing({ delay, active }: { delay: number; active: boolean }) {
       progress.value = 0;
       return;
     }
-    progress.value = withRepeat(
-      withSequence(
-        withTiming(0, { duration: 0 }),
-        withTiming(1, { duration: 1600, easing: Easing.out(Easing.ease) })
-      ),
-      -1,
-      false
+    progress.value = withDelay(
+      delay,
+      withRepeat(
+        withSequence(
+          withTiming(0, { duration: 0 }),
+          withTiming(1, { duration: 1600, easing: Easing.out(Easing.ease) })
+        ),
+        -1,
+        false
+      )
     );
   }, [active, progress, delay]);
 
   const style = useAnimatedStyle(() => ({
-    opacity: (1 - progress.value) * 0.5,
-    transform: [{ scale: 1 + progress.value * 0.9 }],
+    opacity: (1 - progress.value) * 0.45,
+    transform: [{ scale: 1 + progress.value * 0.85 }],
   }));
 
   return (
     <Animated.View
-      style={style}
-      className="absolute w-24 h-24 rounded-full border-2 border-[#0E9C79]"
+      style={[
+        style,
+        {
+          position: 'absolute',
+          width: 96,
+          height: 96,
+          borderRadius: 48,
+          borderWidth: 2,
+          borderColor: color,
+        },
+      ]}
     />
   );
 }
 
-function ProcessingRing() {
+function WaveBar({ delay, peak }: { delay: number; peak: number }) {
+  const height = useSharedValue(8);
+
+  useEffect(() => {
+    height.value = withDelay(
+      delay,
+      withRepeat(
+        withSequence(
+          withTiming(peak, { duration: 320, easing: Easing.inOut(Easing.ease) }),
+          withTiming(8, { duration: 320, easing: Easing.inOut(Easing.ease) })
+        ),
+        -1,
+        false
+      )
+    );
+  }, [delay, peak, height]);
+
+  const style = useAnimatedStyle(() => ({
+    height: height.value,
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        style,
+        {
+          width: 4,
+          borderRadius: 999,
+          backgroundColor: COLORS.coral,
+        },
+      ]}
+    />
+  );
+}
+
+function ProcessingRing({ innerBg }: { innerBg: string }) {
   const rotation = useSharedValue(0);
 
   useEffect(() => {
     rotation.value = withRepeat(
-      withTiming(360, { duration: 1100, easing: Easing.linear }),
+      withTiming(360, { duration: 1000, easing: Easing.linear }),
       -1,
       false
     );
@@ -74,9 +132,9 @@ function ProcessingRing() {
   }));
 
   return (
-    <Animated.View style={style} className="absolute w-24 h-24">
+    <Animated.View style={style} className="absolute h-24 w-24">
       <LinearGradient
-        colors={[AI_GRADIENT[1], AI_GRADIENT[0], "transparent"]}
+        colors={[AI_GRADIENT[1], AI_GRADIENT[0], 'transparent']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{
@@ -84,9 +142,8 @@ function ProcessingRing() {
           height: 96,
           borderRadius: 48,
           padding: 3,
-        }}
-      >
-        <View className="flex-1 rounded-full bg-[#161829]" />
+        }}>
+        <View className="flex-1 rounded-full" style={{ backgroundColor: innerBg }} />
       </LinearGradient>
     </Animated.View>
   );
@@ -101,39 +158,57 @@ export function VoiceRecorderModal({
   onClose: () => void;
   onExtracted: (result: ExtractedTransaction) => void;
 }) {
+  const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  const [status, setStatus] = useState<Status>("idle");
+
+  const [status, setStatus] = useState<Status>('idle');
   const [seconds, setSeconds] = useState(0);
+  const [errorMessage, setErrorMessage] = useState(
+    "Couldn't access the microphone or transcribe the audio. Please try again."
+  );
 
   const orbScale = useSharedValue(1);
 
-  useEffect(() => {
-    if (!visible) {
-      setStatus("idle");
-      setSeconds(0);
-      return;
+  const handleClose = () => {
+    if (status === 'processing') return;
+    if (status === 'recording') {
+      void recorder.stop().catch(() => {});
     }
+    setStatus('idle');
+    setSeconds(0);
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!visible) return;
+    let active = true;
     (async () => {
       const { granted } = await requestRecordingPermissionsAsync();
+      if (!active) return;
       if (!granted) {
-        setStatus("error");
+        setErrorMessage('Microphone permission is required to record voice notes.');
+        setStatus('error');
         return;
       }
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
     })();
+    return () => {
+      active = false;
+    };
   }, [visible]);
 
   useEffect(() => {
-    if (status !== "recording") return;
+    if (status !== 'recording') return;
     const interval = setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => clearInterval(interval);
   }, [status]);
 
   useEffect(() => {
-    if (status === "recording") {
+    if (status === 'recording') {
       orbScale.value = withRepeat(
         withSequence(
-          withTiming(1.08, { duration: 500, easing: Easing.inOut(Easing.ease) }),
+          withTiming(1.06, { duration: 500, easing: Easing.inOut(Easing.ease) }),
           withTiming(1, { duration: 500, easing: Easing.inOut(Easing.ease) })
         ),
         -1,
@@ -149,135 +224,208 @@ export function VoiceRecorderModal({
   }));
 
   const startRecording = async () => {
-    setSeconds(0);
-    await recorder.prepareToRecordAsync();
-    recorder.record();
-    setStatus("recording");
+    try {
+      const { granted } = await requestRecordingPermissionsAsync();
+      if (!granted) {
+        setErrorMessage('Microphone permission is required to record voice notes.');
+        setStatus('error');
+        return;
+      }
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      setSeconds(0);
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+      setStatus('recording');
+    } catch (err) {
+      console.error('Failed to start recording:', err);
+      setErrorMessage('Could not start the microphone. Please try again.');
+      setStatus('error');
+    }
   };
 
   const stopRecording = async () => {
-    setStatus("processing");
+    setStatus('processing');
     await recorder.stop();
 
     try {
       const uri = recorder.uri;
-      if (!uri) throw new Error("No recording captured");
+      if (!uri) throw new Error('No recording captured');
 
       const file = new File(uri);
       const base64 = await file.base64();
-      const result = await extractTransactionFromVoice(base64, "audio/m4a");
+      const result = await extractTransactionFromVoice(base64, 'audio/m4a');
       onExtracted(result);
+      setStatus('idle');
+      setSeconds(0);
       onClose();
     } catch (err) {
-      console.error("Voice extraction failed:", err);
-      setStatus("error");
+      console.error('Voice extraction failed:', err);
+      setErrorMessage("Couldn't extract transaction details from that recording.");
+      setStatus('error');
     }
   };
 
+  const formattedTime = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(
+    seconds % 60
+  ).padStart(2, '0')}`;
+
   return (
-    <Modal visible={visible} animationType="slide" transparent>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      statusBarTranslucent
+      onRequestClose={handleClose}>
       <View className="flex-1 justify-end">
-        <BlurView
-          intensity={40}
-          tint="dark"
-          className="absolute inset-0"
-        />
-        <LinearGradient
-          colors={["#1C1E2E", "#0F1020"]}
-          style={{
-            width: "100%",
-            alignItems: "center",
-            overflow: "hidden",
-            borderTopLeftRadius: 28,
-            borderTopRightRadius: 28,
-            paddingHorizontal: 24,
-            paddingTop: 28,
-            paddingBottom: 40,
-          }}
-        >
-          <View className="w-10 h-1 rounded-full bg-white/15 mb-6" />
+        {/* Dimmed backdrop */}
+        <Pressable onPress={handleClose} className="absolute inset-0 bg-black/60" />
 
-          {status === "error" ? (
-            <>
-              <Feather name="alert-circle" size={32} color="#FF6B4A" />
-              <Text className="text-white/60 text-sm mt-3 mb-6 text-center">
-                Couldn&apos;t process that. Check your microphone permission and
-                try again.
+        {/* Bottom sheet matching Spendly's theme */}
+        <View
+          className="rounded-t-3xl border-t border-border bg-background px-6 pt-3"
+          style={{ paddingBottom: insets.bottom + 24 }}>
+          {/* Grab handle */}
+          <View className="mb-4 h-1 w-10 self-center rounded-full bg-muted-foreground/30" />
+
+          {/* Header row */}
+          <View className="mb-5 flex-row items-center justify-between">
+            <View
+              className="flex-row items-center gap-1.5 rounded-full border px-3 py-1.5"
+              style={{
+                borderColor: `${COLORS.teal}45`,
+                backgroundColor: `${COLORS.teal}15`,
+              }}>
+              <MaterialCommunityIcons name="robot-outline" size={14} color={COLORS.teal} />
+              <Text
+                style={{ color: COLORS.teal }}
+                className="text-[11px] font-bold uppercase tracking-wider">
+                AI Voice Log
               </Text>
-              <TouchableOpacity
-                onPress={onClose}
-                className="bg-white/10 rounded-xl px-6 py-3.5"
-              >
-                <Text className="text-white text-sm font-semibold">Close</Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <>
-              <View className="flex-row items-center gap-1.5 mb-1">
-                <MaterialCommunityIcons
-                  name="robot-outline"
-                  size={13}
-                  color={COLORS.teal}
-                />
-                <Text
-                  style={{ color: COLORS.teal }}
-                  className="text-[11px] font-semibold tracking-wide uppercase"
-                >
-                  AI voice log
-                </Text>
+            </View>
+
+            <Pressable
+              onPress={handleClose}
+              disabled={status === 'processing'}
+              hitSlop={8}
+              className={`h-9 w-9 items-center justify-center rounded-full bg-secondary active:bg-accent ${
+                status === 'processing' ? 'opacity-40' : ''
+              }`}>
+              <X size={16} color={colors.foreground} strokeWidth={2.4} />
+            </Pressable>
+          </View>
+
+          {status === 'error' ? (
+            <View className="items-center py-4">
+              <View className="h-14 w-14 items-center justify-center rounded-full bg-destructive/10">
+                <Feather name="alert-circle" size={26} color={colors.destructive} />
               </View>
-              <Text className="text-white text-base font-semibold mb-1">
-                {status === "recording"
-                  ? "Listening…"
-                  : status === "processing"
-                  ? "Understanding that…"
-                  : "Tell me about a transaction"}
+              <Text className="mt-4 text-base font-bold text-foreground">
+                Recording unavailable
               </Text>
-              <Text className="text-white/50 text-xs mb-8 text-center px-4">
-                {status === "recording"
-                  ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
-                  : status === "processing"
-                  ? "Transcribing and extracting the details"
-                  : '"I spent 400 on groceries yesterday"'}
+              <Text className="mt-1.5 px-4 text-center text-xs leading-5 text-muted-foreground">
+                {errorMessage}
               </Text>
 
-              <View className="w-24 h-24 items-center justify-center mb-8">
-                {status === "idle" && (
+              <View className="mt-6 w-full flex-row gap-3">
+                <TouchableOpacity
+                  onPress={handleClose}
+                  activeOpacity={0.85}
+                  className="h-12 flex-1 items-center justify-center rounded-2xl border border-border bg-secondary">
+                  <Text className="text-sm font-semibold text-foreground">Close</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => {
+                    setStatus('idle');
+                    void startRecording();
+                  }}
+                  activeOpacity={0.85}
+                  className="h-12 flex-1 items-center justify-center rounded-2xl bg-primary">
+                  <Text className="text-sm font-bold text-primary-foreground">Try Again</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : (
+            <View className="items-center">
+              <Text className="text-center text-xl font-extrabold tracking-tight text-foreground">
+                {status === 'recording'
+                  ? 'Listening…'
+                  : status === 'processing'
+                    ? 'Understanding your note…'
+                    : 'Speak to log a transaction'}
+              </Text>
+              <Text className="mt-1 text-center text-xs text-muted-foreground">
+                {status === 'recording'
+                  ? 'Tap the stop button when you finish speaking'
+                  : status === 'processing'
+                    ? 'Transcribing audio and matching category'
+                    : 'Tap the microphone and speak naturally'}
+              </Text>
+
+              {/* Live recording timer & waveform or example prompt */}
+              {status === 'recording' ? (
+                <View className="mt-5 flex-row items-center gap-3 rounded-full border border-destructive/30 bg-destructive/10 px-4 py-2">
+                  <View className="flex-row items-center gap-1" style={{ height: 30 }}>
+                    {WAVE_BARS.map((bar, index) => (
+                      <WaveBar key={index} delay={bar.delay} peak={bar.peak} />
+                    ))}
+                  </View>
+                  <Text className="font-mono text-sm font-bold text-destructive">
+                    {formattedTime}
+                  </Text>
+                </View>
+              ) : status === 'idle' ? (
+                <View className="mt-5 rounded-2xl border border-border bg-card px-4 py-2.5">
+                  <Text className="text-center text-xs text-muted-foreground">
+                    Try:{' '}
+                    <Text className="font-medium italic text-foreground">
+                      &ldquo;Spent 400 on groceries yesterday&rdquo;
+                    </Text>
+                  </Text>
+                </View>
+              ) : (
+                <View className="mt-5 h-9" />
+              )}
+
+              {/* Center animated mic / stop / processing orb */}
+              <View className="my-7 h-28 w-28 items-center justify-center">
+                {status === 'idle' && (
                   <>
-                    <PulseRing delay={0} active />
-                    <PulseRing delay={800} active />
+                    <PulseRing delay={0} active color={COLORS.teal} />
+                    <PulseRing delay={800} active color={COLORS.teal} />
                   </>
                 )}
-                {status === "recording" && (
+                {status === 'recording' && (
                   <>
-                    <PulseRing delay={0} active />
-                    <PulseRing delay={500} active />
+                    <PulseRing delay={0} active color={COLORS.coral} />
+                    <PulseRing delay={600} active color={COLORS.coral} />
                   </>
                 )}
-                {status === "processing" && <ProcessingRing />}
+                {status === 'processing' && <ProcessingRing innerBg={colors.background} />}
 
                 <Animated.View style={orbStyle}>
                   <GradientIconButton
-                    icon={status === "recording" ? "square" : "mic"}
+                    icon={status === 'recording' ? 'square' : 'mic'}
+                    size={72}
+                    iconSize={26}
                     colors={
-                      status === "recording"
-                        ? RECORDING_GRADIENT
-                        : [AI_GRADIENT[1], AI_GRADIENT[0]]
+                      status === 'recording' ? RECORDING_GRADIENT : [AI_GRADIENT[1], AI_GRADIENT[0]]
                     }
-                    disabled={status === "processing"}
-                    onPress={
-                      status === "recording" ? stopRecording : startRecording
-                    }
+                    disabled={status === 'processing'}
+                    onPress={status === 'recording' ? stopRecording : startRecording}
                   />
                 </Animated.View>
               </View>
 
-              <TouchableOpacity onPress={onClose} disabled={status === "processing"}>
-                <Text className="text-white/40 text-sm">Cancel</Text>
-              </TouchableOpacity>
-            </>
+              <Text className="text-xs font-medium text-muted-foreground">
+                {status === 'recording'
+                  ? 'Tap to stop & extract'
+                  : status === 'processing'
+                    ? 'Just a moment…'
+                    : 'Tap mic to start'}
+              </Text>
+            </View>
           )}
-        </LinearGradient>
+        </View>
       </View>
     </Modal>
   );

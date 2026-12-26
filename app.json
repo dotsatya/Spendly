@@ -22,7 +22,8 @@
       "expo-router",
       "@clerk/expo",
       "expo-secure-store",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-audio"
     ],
     "orientation": "portrait",
     "icon": "./assets/icon.png",

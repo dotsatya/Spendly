@@ -10,13 +10,11 @@ import {
 
 export default function ProfileTab() {
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 40 }}>
+    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
         {/* TITLE */}
-        <View className="px-5 pb-2 pt-4">
-          <Text className="text-2xl font-bold tracking-tight text-foreground">Profile</Text>
+        <View className="px-5 pb-3 pt-4">
+          <Text className="text-2xl font-extrabold tracking-tight text-foreground">Profile</Text>
         </View>
 
         {/* USER CARD */}

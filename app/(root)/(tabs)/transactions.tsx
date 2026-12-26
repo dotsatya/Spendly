@@ -4,9 +4,7 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
-  ScrollView,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -17,38 +15,32 @@ import { useAccountsQuery } from '@/hooks/queries/useAccountsQuery';
 import { useTransactionsQuery } from '@/hooks/queries/useTransactionsQuery';
 import { Transaction, TransactionType } from '@/lib/services/transactions';
 import { Feather } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 
-import { eachDayOfInterval, format, startOfDay, startOfMonth } from 'date-fns';
-import { BarChart } from 'react-native-gifted-charts';
 import { useDeleteTransaction } from '@/hooks/mutation/useTransactionMutations';
 import { exportTransactionsToCsv } from '@/lib/utils/exportTransactions';
 import { TransactionRow } from '@/components/home/TransactionRow';
 import { useThemeColors } from '@/lib/theme';
-import { TransactionsFilters } from '@/components/transactions/TransactionsFilters';
+import { formatPrice } from '@/lib/utils/utils';
+import { useUserStore } from '@/store/userStore';
+import { TransactionsFilters, TypeFilterBar } from '@/components/transactions/TransactionsFilters';
 import { DailyChartCard } from '@/components/transactions/DailyChartCard';
 
 const FILTERS = ['All', 'Income', 'Expense'] as const;
 
-function dayKey(date: Date) {
-  return format(date, 'yyyy-MM-dd');
-}
-
-function currentMonthDays() {
-  const today = startOfDay(new Date());
-  return eachDayOfInterval({ start: startOfMonth(today), end: today }).map((d) => ({
-    key: dayKey(d),
-    label: format(d, 'd MMM'),
-  }));
-}
-
 export default function TransactionsTab() {
   const colors = useThemeColors();
+  const currency = useUserStore((state) => state.currency);
   const router = useRouter();
+  const params = useLocalSearchParams<{ accountId?: string; type?: string }>();
 
-  const [activeFilter, setActiveFilter] = useState<(typeof FILTERS)[number]>('All');
-  const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
+  const activeFilter: (typeof FILTERS)[number] =
+    params.type === 'Income' || params.type === 'Expense' || params.type === 'All'
+      ? params.type
+      : 'All';
+  const activeAccountId = params.accountId || null;
+
   const [search, setSearch] = useState('');
   const [exporting, setExporting] = useState(false);
 
@@ -74,6 +66,15 @@ export default function TransactionsTab() {
     refetchAccounts();
   };
 
+  const selectedAccount = useMemo(
+    () => accounts.find((a) => a.id === activeAccountId) ?? null,
+    [accounts, activeAccountId]
+  );
+
+  const currentBalance = selectedAccount
+    ? selectedAccount.balance
+    : accounts.reduce((sum, a) => sum + (a.balance ?? 0), 0);
+
   const filteredTransactions = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return transactions;
@@ -81,22 +82,6 @@ export default function TransactionsTab() {
       (tx) => tx.description?.toLowerCase().includes(q) || tx.category.toLowerCase().includes(q)
     );
   }, [transactions, search]);
-
-  const dailyIncomeExpense = useMemo(() => {
-    const days = currentMonthDays();
-    return days.flatMap(({ key, label }) => {
-      const income = transactions
-        .filter((tx) => tx.type === 'INCOME' && dayKey(new Date(tx.date)) === key)
-        .reduce((sum, tx) => sum + tx.amount, 0);
-      const expense = transactions
-        .filter((tx) => tx.type === 'EXPENSE' && dayKey(new Date(tx.date)) === key)
-        .reduce((sum, tx) => sum + tx.amount, 0);
-      return [
-        { value: income, label, frontColor: '#3DDC84' },
-        { value: expense, frontColor: '#FF6B4A' },
-      ];
-    });
-  }, [transactions]);
 
   const handleExport = async () => {
     if (exporting) return;
@@ -131,7 +116,7 @@ export default function TransactionsTab() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       {/* ===== Title + export ===== */}
       <View className="flex-row items-center justify-between px-5 pb-3 pt-4">
         <Text className="text-2xl font-extrabold tracking-tight text-foreground">Transactions</Text>
@@ -151,102 +136,159 @@ export default function TransactionsTab() {
       <TransactionsFilters
         search={search}
         onSearchChange={setSearch}
-        filters={FILTERS}
-        activeFilter={activeFilter}
-        onFilterChange={setActiveFilter}
         accounts={accounts}
         activeAccountId={activeAccountId}
-        onAccountChange={setActiveAccountId}
+        onAccountChange={(id) => router.setParams({ accountId: id ?? '' })}
       />
 
+      {loading ? (
+        <View className="px-5 pt-2">
+          {/* Current balance card skeleton */}
+          <View className="mb-4 flex-row items-center justify-between rounded-2xl border border-border bg-card p-4">
+            <View className="gap-2">
+              <View className="h-3 w-24 rounded-full bg-muted" />
+              <View className="h-7 w-32 rounded-full bg-muted" />
+            </View>
+            <View className="h-6 w-16 rounded-full bg-muted" />
+          </View>
 
+          {/* Income & expense chart card skeleton */}
+          <View className="mb-3 rounded-2xl border border-border bg-card p-4">
+            <View className="flex-row items-center justify-between">
+              <View className="h-4 w-32 rounded-full bg-muted" />
+              <View className="h-7 w-24 rounded-full bg-muted" />
+            </View>
+            <View className="mt-3 flex-row gap-3">
+              <View className="h-14 flex-1 rounded-xl bg-muted" />
+              <View className="h-14 flex-1 rounded-xl bg-muted" />
+            </View>
+            <View className="mt-3 h-24 rounded-xl bg-muted" />
+          </View>
 
-{loading ? (
-  <View className="px-5 pt-2">
-    {[0, 1, 2, 3].map((i) => (
-      <View
-        key={i}
-        className="mb-2.5 flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4">
-        <View className="h-10 w-10 rounded-full bg-muted" />
-        <View className="flex-1 gap-2">
-          <View className="h-3 w-1/2 rounded-full bg-muted" />
-          <View className="h-2.5 w-1/3 rounded-full bg-muted" />
+          {/* Type filter bar skeleton */}
+          <View className="mb-4 h-10 rounded-2xl bg-muted" />
+
+          {/* Transaction rows skeleton */}
+          {[0, 1, 2].map((i) => (
+            <View
+              key={i}
+              className="mb-2.5 flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4">
+              <View className="h-10 w-10 rounded-full bg-muted" />
+              <View className="flex-1 gap-2">
+                <View className="h-3 w-1/2 rounded-full bg-muted" />
+                <View className="h-2.5 w-1/3 rounded-full bg-muted" />
+              </View>
+              <View className="h-3 w-14 rounded-full bg-muted" />
+            </View>
+          ))}
         </View>
-        <View className="h-3 w-14 rounded-full bg-muted" />
-      </View>
-    ))}
-  </View>
-) : error ? (
-  <View className="flex-1 items-center justify-center px-10">
-    <View className="h-14 w-14 items-center justify-center rounded-full bg-destructive/10">
-      <Feather name="alert-circle" size={24} color={colors.destructive} />
-    </View>
-    <Text className="mt-4 text-base font-bold text-foreground">Couldn&apos;t load transactions</Text>
-    <Text className="mt-1 text-center text-xs leading-5 text-muted-foreground">
-      Check your connection and try again.
-    </Text>
-    <Pressable
-      onPress={() => loadData()}
-      className="mt-5 h-11 items-center justify-center rounded-full bg-primary px-6 active:opacity-90">
-      <Text className="text-sm font-bold text-primary-foreground">Retry</Text>
-    </Pressable>
-  </View>
-) : (
-  <FlatList
-    data={filteredTransactions}
-    keyExtractor={(item) => item.id}
-    renderItem={({ item }) => <TransactionRow tx={item} onDelete={() => handleDelete(item)} />}
-    contentContainerStyle={{
-      paddingHorizontal: 20,
-      paddingTop: 8,
-      paddingBottom: 100,
-    }}
-    refreshControl={
-      <RefreshControl
-        refreshing={refreshing}
-        onRefresh={loadData}
-        tintColor={colors.chart2}
-        colors={[colors.chart2]}
-      />
-    }
- ListHeaderComponent={
-  transactions.length > 0 ? (
-    <DailyChartCard transactions={transactions} type={typeFilter} />
-  ) : undefined
-}
-    ListEmptyComponent={
-      <View className="items-center rounded-2xl border border-dashed border-border bg-card px-6 py-10">
-        <View className="h-14 w-14 items-center justify-center rounded-full bg-secondary">
-          <Feather name="inbox" size={24} color={colors.mutedForeground} />
-        </View>
-        <Text className="mt-4 text-base font-bold text-foreground">
-          {search ? 'No matching transactions' : 'No transactions yet'}
-        </Text>
-        <Text className="mt-1 text-center text-xs leading-5 text-muted-foreground">
-          {search
-            ? 'Try a different word, or clear the search.'
-            : 'Add your first expense by scan, voice or manual entry.'}
-        </Text>
-        {!search && (
+      ) : error ? (
+        <View className="flex-1 items-center justify-center px-10">
+          <View className="h-14 w-14 items-center justify-center rounded-full bg-destructive/10">
+            <Feather name="alert-circle" size={24} color={colors.destructive} />
+          </View>
+          <Text className="mt-4 text-base font-bold text-foreground">
+            Couldn&apos;t load transactions
+          </Text>
+          <Text className="mt-1 text-center text-xs leading-5 text-muted-foreground">
+            Check your connection and try again.
+          </Text>
           <Pressable
-            onPress={() => router.push('/(root)/(tabs)/add-transaction')}
+            onPress={() => loadData()}
             className="mt-5 h-11 items-center justify-center rounded-full bg-primary px-6 active:opacity-90">
-            <Text className="text-sm font-bold text-primary-foreground">Add transaction</Text>
+            <Text className="text-sm font-bold text-primary-foreground">Retry</Text>
           </Pressable>
-        )}
-      </View>
-    }
-  />
-)}
+        </View>
+      ) : (
+        <FlatList
+          data={filteredTransactions}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <TransactionRow tx={item} onDelete={() => handleDelete(item)} />
+          )}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 8,
+            paddingBottom: 80,
+          }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={loadData}
+              tintColor={colors.chart2}
+              colors={[colors.chart2]}
+            />
+          }
+          ListHeaderComponent={
+            <View>
+              {/* ===== Current Balance Card ===== */}
+              {accounts.length > 0 ? (
+                <View className="mb-4 flex-row items-center justify-between rounded-2xl border border-border bg-card p-4">
+                  <View>
+                    <Text className="text-xs font-medium text-muted-foreground">
+                      {selectedAccount ? `${selectedAccount.name} balance` : 'Total balance'}
+                    </Text>
+                    <Text
+                      className={`mt-1 text-2xl font-extrabold tracking-tight ${
+                        currentBalance < 0 ? 'text-destructive' : 'text-foreground'
+                      }`}>
+                      {formatPrice(currentBalance, currency)}
+                    </Text>
+                  </View>
+                  <View className="rounded-full border border-border bg-secondary px-3 py-1">
+                    <Text className="text-[11px] font-semibold text-muted-foreground">
+                      {selectedAccount
+                        ? selectedAccount.type.replace('_', ' ')
+                        : `${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'}`}
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
 
-{/* ===== Add button ===== */}
-<TouchableOpacity
-  onPress={() => router.push('/(root)/(tabs)/add-transaction')}
-  className="absolute right-5 h-14 w-14 items-center justify-center rounded-full bg-primary shadow-lg"
-  style={{ bottom: 90 }}
-  activeOpacity={0.85}>
-  <Feather name="plus" size={24} color={colors.primaryForeground} />
-</TouchableOpacity>
+              {transactions.length > 0 ? (
+                <DailyChartCard transactions={transactions} type={typeFilter} />
+              ) : null}
+
+              <TypeFilterBar
+                filters={FILTERS}
+                activeFilter={activeFilter}
+                onFilterChange={(filter) => router.setParams({ type: filter })}
+              />
+            </View>
+          }
+          ListEmptyComponent={
+            <View className="items-center rounded-2xl border border-dashed border-border bg-card px-6 py-10">
+              <View className="h-14 w-14 items-center justify-center rounded-full bg-secondary">
+                <Feather name="inbox" size={24} color={colors.mutedForeground} />
+              </View>
+              <Text className="mt-4 text-base font-bold text-foreground">
+                {search ? 'No matching transactions' : 'No transactions yet'}
+              </Text>
+              <Text className="mt-1 text-center text-xs leading-5 text-muted-foreground">
+                {search
+                  ? 'Try a different word, or clear the search.'
+                  : 'Add your first expense by scan, voice or manual entry.'}
+              </Text>
+              {!search && (
+                <Pressable
+                  onPress={() => router.push('/(root)/(tabs)/add-transaction')}
+                  className="mt-5 h-11 items-center justify-center rounded-full bg-primary px-6 active:opacity-90">
+                  <Text className="text-sm font-bold text-primary-foreground">Add transaction</Text>
+                </Pressable>
+              )}
+            </View>
+          }
+        />
+      )}
+
+      {/* ===== Add button ===== */}
+      <TouchableOpacity
+        onPress={() => router.push('/(root)/(tabs)/add-transaction')}
+        className="absolute right-5 h-14 w-14 items-center justify-center rounded-full bg-primary shadow-lg"
+        style={{ bottom: 16 }}
+        activeOpacity={0.85}>
+        <Feather name="plus" size={24} color={colors.primaryForeground} />
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }

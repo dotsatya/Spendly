@@ -11,27 +11,21 @@ import { Feather } from '@expo/vector-icons';
 import { useThemeColors } from '@/lib/theme';
 import { Account } from '@/types';
 
-type Props<T extends string> = {
+type Props = {
   search: string;
   onSearchChange: (value: string) => void;
-  filters: readonly T[];
-  activeFilter: T;
-  onFilterChange: (filter: T) => void;
   accounts: Account[];
   activeAccountId: string | null;
   onAccountChange: (id: string | null) => void;
 };
 
-export function TransactionsFilters<T extends string>({
+export function TransactionsFilters({
   search,
   onSearchChange,
-  filters,
-  activeFilter,
-  onFilterChange,
   accounts,
   activeAccountId,
   onAccountChange,
-}: Props<T>) {
+}: Props) {
   const colors = useThemeColors();
   const [searchFocused, setSearchFocused] = useState(false);
 
@@ -62,26 +56,6 @@ export function TransactionsFilters<T extends string>({
         )}
       </View>
 
-      {/* ===== Type filter (segmented control) ===== */}
-      <View className="mx-5 mt-3 flex-row rounded-2xl bg-secondary p-1">
-        {filters.map((filter) => {
-          const active = activeFilter === filter;
-          return (
-            <Pressable
-              key={filter}
-              onPress={() => onFilterChange(filter)}
-              className={`flex-1 items-center rounded-xl py-2 ${active ? 'bg-primary' : ''}`}>
-              <Text
-                className={`text-xs font-semibold ${
-                  active ? 'text-primary-foreground' : 'text-muted-foreground'
-                }`}>
-                {filter}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
       {/* ===== Account chips (horizontal scroll) ===== */}
       <ScrollView
         horizontal
@@ -102,6 +76,37 @@ export function TransactionsFilters<T extends string>({
           />
         ))}
       </ScrollView>
+    </View>
+  );
+}
+
+export function TypeFilterBar<T extends string>({
+  filters,
+  activeFilter,
+  onFilterChange,
+}: {
+  filters: readonly T[];
+  activeFilter: T;
+  onFilterChange: (filter: T) => void;
+}) {
+  return (
+    <View className="mb-4 flex-row rounded-2xl bg-secondary p-1">
+      {filters.map((filter) => {
+        const active = activeFilter === filter;
+        return (
+          <Pressable
+            key={filter}
+            onPress={() => onFilterChange(filter)}
+            className={`flex-1 items-center rounded-xl py-2 ${active ? 'bg-primary' : ''}`}>
+            <Text
+              className={`text-xs font-semibold ${
+                active ? 'text-primary-foreground' : 'text-muted-foreground'
+              }`}>
+              {filter}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

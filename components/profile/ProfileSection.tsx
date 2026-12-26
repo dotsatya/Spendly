@@ -9,7 +9,7 @@ interface ProfileSectionProps {
 export default function ProfileSection({ title, children }: ProfileSectionProps) {
   return (
     <View className="mt-6 px-5">
-      <Text className="mb-2 px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+      <Text className="mb-2.5 px-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
         {title}
       </Text>
       <View className="overflow-hidden rounded-2xl border border-border bg-card">{children}</View>

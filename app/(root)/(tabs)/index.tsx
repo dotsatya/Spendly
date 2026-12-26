@@ -1,14 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  Switch,
-  TouchableOpacity,
-  Image,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, Pressable, TouchableOpacity, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '@/lib/theme';
 import {
@@ -18,14 +9,10 @@ import {
   Mic,
   Plus,
   LucideIcon,
-  ArrowRight,
-  Edit2,
-  Inbox,
   Sparkles,
-  Wallet,
-  PieChartIcon,
   Pencil,
   Target,
+  ChevronDown,
   ChevronRight,
   Receipt,
 } from 'lucide-react-native';
@@ -35,7 +22,7 @@ import { useUserStore } from '@/store/userStore';
 import { useAccountsQuery } from '@/hooks/queries/useAccountsQuery';
 import { useTransactionsQuery } from '@/hooks/queries/useTransactionsQuery';
 import { useBudgetQuery } from '@/hooks/queries/useBudgetQuery';
-import { isSameMonth } from 'date-fns';
+import { differenceInCalendarDays, endOfMonth, format, isSameMonth, subMonths } from 'date-fns';
 import { Transaction } from '@/types';
 import { getCategoryConfig } from '@/constants/categories';
 import { RefreshControl, ScrollView } from 'react-native-gesture-handler';
@@ -44,6 +31,12 @@ import { PieChart } from 'react-native-gifted-charts';
 import { TransactionRow } from '@/components/home/TransactionRow';
 import { BudgetModal } from '@/components/home/BudgetModal';
 import SectionHeader from '@/components/SectionHeader';
+import {
+  getDefaultMonthPeriod,
+  getTimeRangeLabel,
+  matchesTimeRange,
+  TimeRangeModal,
+} from '@/components/TimeRangeModal';
 
 type QuickAction = {
   icon: LucideIcon;
@@ -87,14 +80,14 @@ export default function HomeTab() {
   const currency = useUserStore((state) => state.currency);
 
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
-  const [alerts, setAlerts] = useState(true);
+  const [categoryPeriod, setCategoryPeriod] = useState<string>(() => getDefaultMonthPeriod());
+  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
 
   const {
     data: accounts = [],
     isLoading: accountsLoading,
     isRefetching: accountsRefetching,
     refetch: refetchAccounts,
-    isError: accountsError,
   } = useAccountsQuery();
 
   const {
@@ -102,10 +95,9 @@ export default function HomeTab() {
     isLoading: transactionsLoading,
     isRefetching: transactionsRefetching,
     refetch: transactionsRefetch,
-    isError: transactionsError,
   } = useTransactionsQuery();
 
-  const { data: budget, refetch: refetchBudget, isError: budgetError } = useBudgetQuery();
+  const { data: budget, refetch: refetchBudget } = useBudgetQuery();
 
   const loading = accountsLoading || transactionsLoading;
   const refetching = accountsRefetching || transactionsRefetching;
@@ -122,10 +114,20 @@ export default function HomeTab() {
   );
 
   const monthTransactions = useMemo(() => {
-    const now = new Date();
-    const monthTransactions = transactions.filter((tx) => isSameMonth(new Date(tx.date), now));
-    return monthTransactions;
+    const today = new Date();
+    return transactions.filter((tx) => isSameMonth(new Date(tx.date), today));
   }, [transactions]);
+
+  const lastMonthDate = useMemo(() => subMonths(new Date(), 1), []);
+  const lastMonthName = format(lastMonthDate, 'MMMM');
+
+  const lastMonthExpense = useMemo(
+    () =>
+      transactions
+        .filter((tx) => tx.type === 'EXPENSE' && isSameMonth(new Date(tx.date), lastMonthDate))
+        .reduce((sum, tx) => sum + tx.amount, 0),
+    [transactions, lastMonthDate]
+  );
 
   const monthlyIncome = useMemo(
     () =>
@@ -146,12 +148,19 @@ export default function HomeTab() {
     return transactions.slice(0, 5);
   }, [transactions]);
 
+  const categoryPeriodLabel = getTimeRangeLabel(categoryPeriod);
+
+  const hasAnyExpense = useMemo(
+    () => transactions.some((tx) => tx.type === 'EXPENSE'),
+    [transactions]
+  );
+
   const expensesBreakdown = useMemo(() => {
     const map: Record<string, number> = {};
-    monthTransactions
-      .filter((tx) => tx.type === 'EXPENSE')
+    transactions
+      .filter((tx) => tx.type === 'EXPENSE' && matchesTimeRange(tx.date, categoryPeriod))
       .forEach((tx) => {
-        map[tx.category] = map[tx.category] ?? 0 + tx.amount;
+        map[tx.category] = (map[tx.category] ?? 0) + tx.amount;
       });
     return Object.entries(map)
       .sort((a, b) => b[1] - a[1])
@@ -160,7 +169,7 @@ export default function HomeTab() {
         amount,
         color: getCategoryConfig(category as Transaction['category']).color,
       }));
-  }, [monthTransactions]);
+  }, [transactions, categoryPeriod]);
   // console.log(totalBalance, monthTransactions);
 
   const initials =
@@ -178,6 +187,88 @@ export default function HomeTab() {
   const spentRatio = hasBudget ? monthlyExpense / budgetAmount : 0;
   const spentPercent = Math.min(Math.round(spentRatio * 100), 100);
   const remaining = budgetAmount - monthlyExpense;
+
+  const now = useMemo(() => new Date(), []);
+  const daysInMonth = endOfMonth(now).getDate();
+  const daysLeftInMonth = Math.max(1, differenceInCalendarDays(endOfMonth(now), now) + 1);
+  const monthElapsedRatio = now.getDate() / daysInMonth;
+  const dailySafeSpend = remaining > 0 ? Math.floor(remaining / daysLeftInMonth) : 0;
+
+  const topMonthCategory = useMemo(() => {
+    const totals: Record<string, number> = {};
+    monthTransactions
+      .filter((tx) => tx.type === 'EXPENSE')
+      .forEach((tx) => {
+        totals[tx.category] = (totals[tx.category] ?? 0) + tx.amount;
+      });
+    const top = Object.entries(totals).sort((a, b) => b[1] - a[1])[0];
+    return top ? getCategoryConfig(top[0] as Transaction['category']) : null;
+  }, [monthTransactions]);
+
+  const budgetNeedsMonthReview =
+    hasBudget &&
+    !!budget?.updated_at &&
+    !isSameMonth(new Date(budget.updated_at), now);
+
+  const budgetTip: { text: string; tone: 'info' | 'warn' | 'over' } | null = useMemo(() => {
+    if (!hasBudget) return null;
+
+    if (budgetNeedsMonthReview) {
+      if (lastMonthExpense > budgetAmount) {
+        return {
+          tone: 'warn',
+          text: `${lastMonthName} ended over budget (${formatPrice(lastMonthExpense, currency)}). Tap to adjust target.`,
+        };
+      }
+      if (lastMonthExpense > 0 && lastMonthExpense <= budgetAmount * 0.8) {
+        return {
+          tone: 'info',
+          text: `Saved ${formatPrice(budgetAmount - lastMonthExpense, currency)} in ${lastMonthName}. Review or keep target?`,
+        };
+      }
+      return {
+        tone: 'info',
+        text: `New month started — tap to confirm or update your ${format(now, 'MMMM')} budget.`,
+      };
+    }
+
+    if (spentRatio >= 1) {
+      return {
+        tone: 'over',
+        text: `Overspent by ${formatPrice(Math.abs(remaining), currency)}${
+          topMonthCategory ? ` · Top: ${topMonthCategory.label}` : ''
+        }. Tap to adjust.`,
+      };
+    }
+
+    if (spentRatio >= 0.7 || (spentRatio > 0.25 && spentRatio > monthElapsedRatio + 0.15)) {
+      return {
+        tone: 'warn',
+        text: `Spending pace is high · Keep under ${formatPrice(dailySafeSpend, currency)}/day (${daysLeftInMonth}d left).`,
+      };
+    }
+
+    return {
+      tone: 'info',
+      text: `Safe spend: ${formatPrice(dailySafeSpend, currency)}/day · ${daysLeftInMonth} ${
+        daysLeftInMonth === 1 ? 'day' : 'days'
+      } left`,
+    };
+  }, [
+    hasBudget,
+    budgetNeedsMonthReview,
+    lastMonthExpense,
+    budgetAmount,
+    lastMonthName,
+    currency,
+    now,
+    spentRatio,
+    remaining,
+    topMonthCategory,
+    monthElapsedRatio,
+    dailySafeSpend,
+    daysLeftInMonth,
+  ]);
 
   const budgetState: 'ok' | 'warn' | 'over' =
     spentRatio >= 1 ? 'over' : spentRatio >= 0.7 ? 'warn' : 'ok';
@@ -202,7 +293,7 @@ export default function HomeTab() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentContainerStyle={{ paddingBottom: 24 }}
         refreshControl={<RefreshControl refreshing={refetching} onRefresh={onRefresh} />}>
         {/* ===== HEADER ===== */}
 
@@ -229,16 +320,16 @@ export default function HomeTab() {
               {/* Avatar */}
               <TouchableOpacity
                 activeOpacity={0.8}
-                onPress={() => router.push('/(root)/profile')}
-                className="h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-border bg-card">
-                {user?.imageUrl ? (
+                onPress={() => router.push('/(root)/(tabs)/profile')}
+                className="h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-background/25 bg-background">
+                {user?.imageUrl && user.hasImage ? (
                   <Image
                     source={{ uri: user.imageUrl }}
                     className="h-full w-full"
                     resizeMode="cover"
                   />
                 ) : (
-                  <Text className="text-sm font-bold text-primary">{initials}</Text>
+                  <Text className="text-sm font-bold text-foreground">{initials}</Text>
                 )}
               </TouchableOpacity>
             </View>
@@ -302,7 +393,7 @@ export default function HomeTab() {
 
         {/* ===== BODY ===== */}
 
-        <View className="mt-8 gap-6 px-5">
+        <View className="mt-6 gap-6 px-5">
           {/* ===== AI ASSISTANT (slim row) ===== */}
           <Pressable
             onPress={() => router.push('/(root)/(tabs)/assistant')}
@@ -334,7 +425,7 @@ export default function HomeTab() {
             />
             <Pressable
               onPress={() => setBudgetModalOpen(true)}
-              className="rounded-2xl border border-border bg-card px-5 py-4 active:bg-accent">
+              className="rounded-2xl border border-border bg-card p-4 active:bg-accent">
               {hasBudget ? (
                 <>
                   <View className="flex-row items-end justify-between">
@@ -383,6 +474,38 @@ export default function HomeTab() {
                       </Text>
                     </View>
                   </View>
+
+                  {budgetTip ? (
+                    <View
+                      className={`mt-3 flex-row items-center gap-2 rounded-xl border px-3 py-2 ${
+                        budgetTip.tone === 'over'
+                          ? 'border-destructive/30 bg-destructive/10'
+                          : budgetTip.tone === 'warn'
+                            ? 'border-chart-2/30 bg-chart-2/10'
+                            : 'border-border bg-secondary/60'
+                      }`}>
+                      <Sparkles
+                        size={13}
+                        color={
+                          budgetTip.tone === 'over'
+                            ? colors.destructive
+                            : budgetTip.tone === 'warn'
+                              ? colors.chart2
+                              : colors.mutedForeground
+                        }
+                      />
+                      <Text
+                        className={`flex-1 text-[11px] font-medium leading-4 ${
+                          budgetTip.tone === 'over'
+                            ? 'text-destructive'
+                            : budgetTip.tone === 'warn'
+                              ? 'text-chart-2'
+                              : 'text-muted-foreground'
+                        }`}>
+                        {budgetTip.text}
+                      </Text>
+                    </View>
+                  ) : null}
                 </>
               ) : (
                 /* empty state: unchanged except the mt-4 block below stays the same */
@@ -405,59 +528,77 @@ export default function HomeTab() {
           </View>
 
           {/* ===== SPENDING BY CATEGORY ===== */}
-          {expensesBreakdown.length > 0 && (
+          {(hasAnyExpense || expensesBreakdown.length > 0) && (
             <View>
               <SectionHeader
                 title="Spending by category"
                 right={
-                  <Text className="text-sm font-semibold text-muted-foreground">This month</Text>
+                  <Pressable
+                    onPress={() => setCategoryPickerOpen(true)}
+                    className="flex-row items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 active:opacity-80">
+                    <Text className="text-xs font-semibold text-foreground">
+                      {categoryPeriodLabel}
+                    </Text>
+                    <ChevronDown size={14} color={colors.mutedForeground} />
+                  </Pressable>
                 }
               />
-              <View className="rounded-2xl border border-border bg-card p-5">
-                {/* Donut, centered */}
-                <View className="items-center">
-                  <PieChart
-                    donut
-                    data={expensesBreakdown.map((c) => ({ value: c.amount, color: c.color }))}
-                    radius={70}
-                    innerRadius={50}
-                    innerCircleColor={colors.card}
-                    centerLabelComponent={() => (
-                      <View className="items-center" style={{ width: 80 }}>
-                        <Text className="text-[10px] text-muted-foreground">Total</Text>
-                        <Text
-                          className="text-xs font-bold text-foreground"
-                          numberOfLines={1}
-                          adjustsFontSizeToFit>
-                          {formatPrice(expenseTotal, currency)}
-                        </Text>
-                      </View>
-                    )}
-                  />
-                </View>
+              <View className="rounded-2xl border border-border bg-card p-4">
+                {expensesBreakdown.length === 0 ? (
+                  <View className="items-center rounded-xl border border-dashed border-border px-4 py-8">
+                    <Text className="text-sm font-semibold text-foreground">
+                      No expenses in {categoryPeriodLabel}
+                    </Text>
+                    <Text className="mt-1 text-center text-xs text-muted-foreground">
+                      Choose another month, day, or All time to see spending.
+                    </Text>
+                  </View>
+                ) : (
+                  <View className="flex-row items-center gap-4">
+                    {/* Donut on the left */}
+                    <PieChart
+                      donut
+                      data={expensesBreakdown.map((c) => ({ value: c.amount, color: c.color }))}
+                      radius={50}
+                      innerRadius={35}
+                      innerCircleColor={colors.card}
+                      centerLabelComponent={() => (
+                        <View className="items-center" style={{ width: 62 }}>
+                          <Text className="text-[9px] text-muted-foreground">Total</Text>
+                          <Text
+                            className="text-[11px] font-bold text-foreground"
+                            numberOfLines={1}
+                            adjustsFontSizeToFit>
+                            {formatPrice(expenseTotal, currency)}
+                          </Text>
+                        </View>
+                      )}
+                    />
 
-                {/* Legend, one line per category */}
-                <View className="mt-5 gap-3">
-                  {expensesBreakdown.slice(0, 5).map((c) => (
-                    <View key={c.category} className="flex-row items-center">
-                      <View
-                        className="mr-2 h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: c.color }}
-                      />
-                      <Text
-                        className="flex-1 text-xs font-medium text-foreground"
-                        numberOfLines={1}>
-                        {getCategoryConfig(c.category).label}
-                      </Text>
-                      <Text className="text-xs font-semibold text-foreground">
-                        {formatPrice(c.amount, currency)}
-                      </Text>
-                      <Text className="w-10 text-right text-xs text-muted-foreground">
-                        {expenseTotal > 0 ? Math.round((c.amount / expenseTotal) * 100) : 0}%
-                      </Text>
+                    {/* Categories on the right */}
+                    <View className="flex-1 gap-2">
+                      {expensesBreakdown.slice(0, 5).map((c) => (
+                        <View key={c.category} className="flex-row items-center">
+                          <View
+                            className="mr-2 h-2 w-2 rounded-full"
+                            style={{ backgroundColor: c.color }}
+                          />
+                          <Text
+                            className="flex-1 pr-2 text-xs font-medium text-foreground"
+                            numberOfLines={1}>
+                            {getCategoryConfig(c.category).label}
+                          </Text>
+                          <Text className="text-xs font-semibold text-foreground">
+                            {formatPrice(c.amount, currency)}
+                          </Text>
+                          <Text className="w-9 text-right text-[11px] text-muted-foreground">
+                            {expenseTotal > 0 ? Math.round((c.amount / expenseTotal) * 100) : 0}%
+                          </Text>
+                        </View>
+                      ))}
                     </View>
-                  ))}
-                </View>
+                  </View>
+                )}
               </View>
             </View>
           )}
@@ -520,10 +661,19 @@ export default function HomeTab() {
         <BudgetModal
           visible={budgetModalOpen}
           budget={budget ?? null}
+          lastMonthExpense={lastMonthExpense}
+          lastMonthName={lastMonthName}
           onClose={() => setBudgetModalOpen(false)}
           onSaved={() => setBudgetModalOpen(false)}
         />
       )}
+      <TimeRangeModal
+        visible={categoryPickerOpen}
+        selectedPeriod={categoryPeriod}
+        onSelect={setCategoryPeriod}
+        onClose={() => setCategoryPickerOpen(false)}
+        subtitle="View category spending for a month, all time, or a specific day."
+      />
     </SafeAreaView>
   );
 }

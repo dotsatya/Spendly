@@ -22,7 +22,7 @@ export function TransactionRow({ tx, onDelete }: { tx: Transaction; onDelete?: (
 
   const row = (
     <View
-      className="flex-row items-center rounded-2xl border border-border bg-card py-4 pl-3 pr-3.5"
+      className="flex-row items-center rounded-2xl border border-border bg-card p-4"
       style={{ borderLeftWidth: 3, borderLeftColor: config.color }}>
       <View
         className="mr-3 h-10 w-10 items-center justify-center rounded-full"
