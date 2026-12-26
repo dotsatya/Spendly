@@ -1,9 +1,13 @@
--- Run this in your Supabase SQL Editor to create the complete_onboarding function.
+-- Run this in your Supabase SQL Editor to create the complete_onboarding function
+-- and enforce a single default account per user.
 -- This function atomically:
 -- 1. Updates the user's selected primary currency.
 -- 2. If a starting balance (> 0) is provided, finds or creates their default account
 --    and atomically increments the balance.
 -- 3. Inserts a "Starting balance" transaction inside the same atomic transaction.
+
+CREATE UNIQUE INDEX IF NOT EXISTS accounts_one_default_per_user
+  ON accounts (user_id) WHERE is_default;
 
 CREATE OR REPLACE FUNCTION complete_onboarding(
   p_currency TEXT,

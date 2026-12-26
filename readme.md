@@ -2,7 +2,7 @@
 
 > **Track your spending. Own your savings.**
 
-Spendly is an AI-powered, high-performance personal finance and expense-tracking mobile application built with **React Native**, **Expo SDK 58**, **NativeWind v4 (Tailwind CSS)**, **Supabase**, and **Google Gemini API**. Designed with a modern, responsive aesthetic, Spendly delivers real-time net-worth tracking, intelligent budgeting, multimodal transaction capture (receipt scanning and voice entry), conversational AI insights, and seamless automatic dark/light theme switching.
+Spendly is an AI-powered personal finance and expense-tracking mobile application built with **React Native**, **Expo SDK 58**, **NativeWind v4 (Tailwind CSS)**, **Clerk**, **Supabase**, and **Google Gemini API**. Designed with a unified Light/Dark design system, Spendly delivers real-time net-worth tracking across accounts, smart monthly budgeting, multimodal transaction capture (AI receipt scanning and voice entry), conversational AI insights, and automated Supabase email alerts & weekly coaching tips.
 
 ---
 
@@ -11,67 +11,67 @@ Spendly is an AI-powered, high-performance personal finance and expense-tracking
 ### 🌓 Adaptive Theming & Design System
 
 - **Smart System Tracking**: Automatically synchronizes with your device's light or dark mode.
-- **3-Way Appearance Toggle**: Switch between **Light**, **Dark**, and **System** mode at any time, persisted on-device via `expo-secure-store`.
-- **Dual-Layer Color Architecture**: Powered by **NativeWind v4** HSL CSS variables in `global.css` paired with native JavaScript color tokens in `lib/theme.ts` for styling SVG charts, status bars, and icons.
+- **3-Way Appearance Toggle**: Switch between **Light**, **Dark**, and **System** mode anytime, persisted via `expo-secure-store`.
+- **Dual-Layer Color Architecture**: Powered by **NativeWind v4** HSL CSS variables in `global.css` paired with matching JavaScript color tokens in `lib/theme.ts` for icons, charts, calendars, and native tab bars.
 
 ### 🔐 Clerk Authentication & Supabase Synchronization
 
-- **Robust User Authentication**: Integrated with [Clerk](https://clerk.com/) (`@clerk/expo`) supporting passwordless email verification, sign-in, and sign-up flows.
-- **Seamless Database Sync**: Automatic user profile upsert and default cash account provisioning (`hooks/useUserSync.ts`) immediately upon first authentication.
-- **Clerk-Authenticated Supabase Client**: Signs all Supabase REST & RPC requests with Clerk JWT tokens for secure Row-Level Security (`auth.jwt()->>'sub'`).
+- **User Authentication & Profile Photo Upload**: Integrated with [Clerk](https://clerk.com/) (`@clerk/expo`) featuring sign-in, sign-up, email verification, avatar cropping & upload (`expo-image-picker`), sign out, and permanent account deletion.
+- **Seamless Database Sync**: Automatic user profile upsert and default cash account provisioning (`hooks/useUserSync.ts`) upon first authentication.
+- **Clerk-Authenticated Supabase Client**: Signs all Supabase REST and RPC calls with Clerk JWT tokens for PostgreSQL Row-Level Security (`auth.jwt()->>'sub'`).
 
 ### 🌍 Multi-Currency & Atomic Onboarding
 
-- **160+ ISO-4217 Currencies**: Searchable currency selector supporting global fiat currencies and native symbols.
-- **Atomic Setup via PostgreSQL RPC**: Configures primary currency, creates default accounts, and records starting balances atomically in a single PostgreSQL transaction (`complete_onboarding.sql`).
+- **160+ ISO-4217 Currencies**: Searchable currency modal powered by `currency-codes` and `currency-symbol-map` across both Onboarding and Profile Preferences.
+- **Atomic Setup via PostgreSQL RPC**: Configures primary currency, creates the default `Cash` account, and records optional starting balances atomically in `supabase/complete_onboarding.sql`.
 
-### 📊 Real-Time Financial Dashboard
+### 📊 Real-Time Financial Dashboard (`Home`)
 
-- **Consolidated Net Worth**: Aggregates balances across Cash, Bank, Savings, and Credit Card accounts.
-- **Monthly Inflow & Outflow**: Highlights monthly income versus expenditures with visual indicators.
-- **Budget Target Progress Bar**: Track monthly spending limits with percentage-based progress, remaining budget calculations, and dynamic alert controls.
-- **Category Spending Visualization**: Interactive breakdown of expenditures using `react-native-gifted-charts`.
+- **Consolidated Net Worth**: Aggregates balances across Cash, Bank, Savings, and Credit Card accounts with monthly inflow/outflow and quick-action shortcuts (`AI Receipt Scan`, `Voice Entry`, `Manual Entry`).
+- **Smart Monthly Budget**: Progress bar, daily safe-spend allowance, high-pace / overspend warnings, and month-rollover review prompts with a 1-tap suggested target inside `BudgetModal`.
+- **Compact Spending by Category**: Side-by-side donut chart (`react-native-gifted-charts`) and category breakdown with a shared **Time Range Selector** (`All time`, `Year + Month grid`, or `Specific day`).
 
-### 📈 Transaction History & Export
+### 📈 Transaction History, Analytics & Export (`Transactions`)
 
-- **Smart Filtering & Search**: Filter transactions by timeframe (All, Income, Expense), specific accounts, and instant text search by category or description.
-- **Daily Trend Analytics**: Dual-column daily income vs. expense bar chart for current-month spending analysis.
-- **CSV Data Export**: One-tap export of transaction history to CSV, shared directly via native share sheets using `expo-file-system` and `expo-sharing`.
-- **Atomic Deletion**: Swipe-to-delete or tap-to-remove transactions with immediate balance reversion.
+- **Search & Account Filtering**: Instant text search, account chips, **Current Balance** summary card for the selected account, and an `All / Income / Expense` segmented filter bar.
+- **Interactive Income & Expense Chart**: Compact daily or all-time monthly bar chart with Peak/Average stats and the shared `TimeRangeModal` (`All time`, `Month`, or `Specific day`).
+- **CSV Export & Swipe-to-Delete**: Export the last 30 days of transactions to CSV via `expo-file-system` and `expo-sharing`, or swipe rows to delete with automatic account balance reversal.
 
-### 🤖 Multimodal AI Financial Capabilities
+### 🤖 Multimodal AI Transaction Logging & Assistant
 
-- **Google Gemini 3.1 Flash Lite Integration**:
-  - 📸 **AI Receipt Scan**: Vision-powered expense extraction from camera or photo library photos (automatically detects amount, merchant, date, and category).
-  - 🎙️ **Voice Note Entry**: Natural-language transaction transcription that parses amounts, dates, and spending categories from audio notes.
-  - 💬 **AI Financial Assistant**: In-app conversational finance advisor with context-aware access to 30-day transaction history, budget limits, and category metrics.
+- **Google Gemini (`gemini-3.1-flash-lite`) Integration**:
+  - 📸 **AI Receipt Scan**: Full-screen camera viewfinder with torch toggle, animated scan overlay, and gallery picker (`expo-camera` + `expo-image-picker`) extracting amount, category, merchant, and date.
+  - 🎙️ **AI Voice Log**: Bottom-sheet voice recorder (`expo-audio`) with animated equalizer bars and natural-language transcription.
+  - 🔍 **Searchable Category Dropdown & Numeric Input**: Filter categories by name, require explicit category selection (`"Choose where you spent"` / `"Choose income source"`), and enforce numeric-only amounts.
+  - 💬 **AI Financial Assistant**: Conversational advisor reading live account balances, monthly totals, 30-day category spending, and monthly budget status.
 
-### ⚡ TanStack React Query v5 State Management
+### 📬 Automated Supabase Edge Functions (`supabase/functions/`)
 
-- **Optimized Caching & Invalidation**: Instant UI updates, background data synchronization, query deduplication, and resilient error retry policies (`lib/query/client.ts`).
+- **`check-budget-alerts`**: Scheduled daily check that emails users via [Resend](https://resend.com/) when monthly spending crosses `80%` or `100%` of their budget (once per threshold per calendar month).
+- **`weekly-tips`**: Scheduled weekly recap emailing 7-day income/expense totals, top categories, and personalized Gemini AI savings tips.
 
 ---
 
 ## 🚀 Tech Stack
 
-| Domain                      | Technology                                                                                                                                | Version                 | Description                                                     |
-| :-------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- | :---------------------- | :-------------------------------------------------------------- |
-| **Framework**               | [Expo](https://expo.dev/)                                                                                                                 | `^58.0.0` (SDK 58)      | Universal React native app framework and tooling                |
-| **Mobile Core**             | [React Native](https://reactnative.dev/)                                                                                                  | `0.88.0`                | Cross-platform native application framework                     |
-| **UI Library**              | [React](https://react.dev/)                                                                                                               | `19.3.0`                | Declarative UI component library                                |
-| **Language**                | [TypeScript](https://www.typescriptlang.org/)                                                                                             | `~6.0.3`                | Type-safe JavaScript application code                           |
-| **Navigation**              | [Expo Router](https://docs.expo.dev/router/introduction/)                                                                                 | `~58.0.27`              | File-based routing with `expo-router/native-tabs`               |
-| **Styling**                 | [NativeWind](https://www.nativewind.dev/) / [Tailwind CSS](https://tailwindcss.com/)                                                      | `v4` / `^3.4.0`         | Utility-first styling engine for React Native                   |
-| **Authentication**          | [Clerk](https://clerk.com/)                                                                                                               | `^4.14.5`               | User authentication, session management, and JWT issuing        |
-| **Database & Auth**         | [Supabase](https://supabase.com/)                                                                                                         | `^2.119.0`              | PostgreSQL database, Row Level Security, and RPC functions      |
-| **Server State**            | [TanStack React Query](https://tanstack.com/query/latest)                                                                                 | `^5.106.1`              | Asynchronous state management and caching layer                 |
-| **Client State**            | [Zustand](https://github.com/pmndrs/zustand)                                                                                              | `^5.0.16`               | Lightweight reactive store for preferences and sync state       |
-| **Artificial Intelligence** | [Google Gemini API](https://ai.google.dev/)                                                                                               | `gemini-3.1-flash-lite` | Multimodal receipt vision, voice transcription & chat assistant |
-| **Data Visualization**      | [React Native Gifted Charts](https://gifted-charts.vercel.app/)                                                                           | `^1.4.81`               | Interactive mobile bar charts and pie charts                    |
-| **Forms & Validation**      | [React Hook Form](https://react-hook-form.com/) / [Zod](https://zod.dev/)                                                                 | `^7.91.0` / `^4.6.7`    | Type-safe form validation and schema definitions                |
-| **File & Share**            | [Expo File System](https://docs.expo.dev/versions/latest/sdk/filesystem/) & [Sharing](https://docs.expo.dev/versions/latest/sdk/sharing/) | `~58.0.13` / `~58.0.23` | Native CSV generation and system sharing integration            |
-| **Security Storage**        | [Expo Secure Store](https://docs.expo.dev/versions/latest/sdk/securestore/)                                                               | `~58.0.2`               | Encrypted key-value storage for theme & session persistence     |
-| **Icons**                   | [Lucide React Native](https://lucide.dev/) / [Expo Vector Icons](https://icons.expo.fyi/)                                                 | `^1.68.0` / `^15.0.2`   | Clean vector iconography across all screens                     |
+| Domain                 | Technology                                                                                                                           | Version                 | Description                                             |
+| :--------------------- | :----------------------------------------------------------------------------------------------------------------------------------- | :---------------------- | :------------------------------------------------------ |
+| **Framework**          | [Expo](https://expo.dev/)                                                                                                            | `^58.0.0` (SDK 58)      | Universal React Native app framework and tooling        |
+| **Mobile Core**        | [React Native](https://reactnative.dev/)                                                                                             | `0.88.0`                | Cross-platform native mobile framework                  |
+| **UI Library**         | [React](https://react.dev/)                                                                                                          | `19.3.0`                | Declarative UI component library                        |
+| **Language**           | [TypeScript](https://www.typescriptlang.org/)                                                                                        | `~6.0.3`                | Strict type checking across app code                    |
+| **Navigation**         | [Expo Router](https://docs.expo.dev/router/introduction/)                                                                            | `~58.0.27`              | File-based routing with `expo-router/native-tabs`       |
+| **Styling**            | [NativeWind](https://www.nativewind.dev/) / [Tailwind CSS](https://tailwindcss.com/)                                                 | `v4` / `^3.4.0`         | Utility-first styling engine for React Native           |
+| **Authentication**     | [Clerk](https://clerk.com/)                                                                                                          | `^4.14.5`               | Auth, session management, avatars, and JWT issuing      |
+| **Backend & Edge**     | [Supabase](https://supabase.com/)                                                                                                    | `^2.119.0`              | PostgreSQL, RLS, RPC functions & Deno Edge Functions    |
+| **Server State**       | [TanStack React Query](https://tanstack.com/query/latest)                                                                            | `^5.106.1`              | Server state caching, queries & invalidations           |
+| **Client State**       | [Zustand](https://github.com/pmndrs/zustand)                                                                                         | `^5.0.16`               | Global currency, onboarding & sync state                |
+| **AI Models**          | [Google Gemini API](https://ai.google.dev/)                                                                                          | `gemini-3.1-flash-lite` | Receipt vision, voice transcription, chat & weekly tips |
+| **Email Delivery**     | [Resend](https://resend.com/)                                                                                                        | REST API                | Transactional budget alert & weekly tip emails          |
+| **Charts & Dates**     | [Gifted Charts](https://gifted-charts.vercel.app/) / [UI Datepicker](https://github.com/farhoudshapouran/react-native-ui-datepicker) | `^1.4.81` / `^3.3.0`    | Donut/bar visualizations and themed calendar picker     |
+| **Camera & Audio**     | `expo-camera`, `expo-image-picker`, `expo-audio`                                                                                     | `~58.0.x`               | Receipt photography, avatar upload & voice recording    |
+| **Forms & Validation** | [React Hook Form](https://react-hook-form.com/) / [Zod](https://zod.dev/)                                                            | `^7.91.0` / `^4.6.7`    | Type-safe form state and schema validation              |
+| **Export & Storage**   | `expo-file-system`, `expo-sharing`, `expo-secure-store`                                                                              | `~58.0.x`               | CSV export, native share sheet & encrypted persistence  |
 
 ---
 
@@ -81,101 +81,123 @@ Spendly is an AI-powered, high-performance personal finance and expense-tracking
 Spendly/
 ├── app/                                # Expo Router file-based route hierarchy
 │   ├── (auth)/                         # Unauthenticated route group
-│   │   ├── _layout.tsx                 # Authentication stack layout
+│   │   ├── _layout.tsx                 # Auth stack layout
 │   │   ├── sign_in.tsx                 # Sign-in screen with form validation
 │   │   └── sign_up.tsx                 # Sign-up & email verification flow
 │   ├── (root)/                         # Authenticated application group
 │   │   ├── (tabs)/                     # Native bottom tab navigation
 │   │   │   ├── _layout.tsx             # NativeTabs layout (SF Symbols & Material icons)
-│   │   │   ├── index.tsx               # Home / Financial overview dashboard
-│   │   │   ├── transactions.tsx        # Transaction history, search, chart & CSV export
-│   │   │   ├── add-transaction.tsx     # Add transaction (Manual, Receipt Scan, Voice)
-│   │   │   ├── assistant.tsx           # AI conversational financial assistant
-│   │   │   └── profile.tsx             # User profile, accounts, theme & actions
-│   │   ├── _layout.tsx                 # Root authenticated guard & sync coordinator
-│   │   └── onboarding.tsx              # First-launch currency & balance setup screen
-│   └── _layout.tsx                     # Root app layout (Clerk, Query, Theme & Safe Area)
-├── assets/                             # App branding, adaptive icons, and splash screens
-├── components/                         # Modular reusable UI components
-│   ├── home/                           # Home dashboard components
-│   │   ├── BudgetModal.tsx             # Monthly budget configuration modal
-│   │   └── TransactionRow.tsx          # Formatted transaction item with category badges
-│   ├── profile/                        # Modular profile screen subcomponents
-│   │   ├── AccountsSection.tsx         # Account balances & management list
-│   │   ├── PreferencesSection.tsx      # Currency & 3-way theme controls
-│   │   ├── ProfileRow.tsx              # Standardized row item for profile lists
-│   │   ├── ProfileSection.tsx          # Card container with title header
-│   │   ├── ProfileUserCard.tsx         # User avatar, name, and email header card
-│   │   ├── UserActionsSection.tsx      # Sign out & destructive account deletion
-│   │   └── index.ts                    # Profile component barrel export
-│   ├── transactions/                   # Transaction list & analytics components
-│   │   ├── DailyChartCard.tsx          # Current month daily income vs. expense bar chart
-│   │   └── TransactionsFilters.tsx     # Type & account filter pills
-│   ├── ui/                             # Base design system inputs
-│   │   └── InputField.tsx              # Input container with icons & error labels
-│   ├── AppHeader.tsx                   # Top navigation header component
-│   ├── CurrencyPicker.tsx              # Searchable modal picker with 160+ ISO currencies
-│   ├── FormSheetModal.tsx              # Reusable modal sheet wrapper
-│   ├── SectionHeader.tsx               # Section title with optional action link
-│   └── ThemeToggle.tsx                 # 3-way segmented theme selector (Light/Dark/System)
-├── constants/                          # Global static configurations
-│   ├── categories.ts                   # 20 income/expense categories with icons & colors
-│   └── theme.ts                        # Theme color definitions and typography
-├── hooks/                              # Custom React & React Query hooks
-│   ├── mutation/                       # TanStack Query mutations
-│   │   ├── useBudgetMutations.ts       # Budget upsert mutation with cache invalidation
-│   │   └── useTransactionMutations.ts  # Create/delete transaction mutations
-│   ├── queries/                        # TanStack Query queries
-│   │   ├── useAccountsQuery.ts         # User financial accounts query
-│   │   ├── useBudgetQuery.ts           # Monthly budget query
-│   │   └── useTransactionsQuery.ts     # Filterable transactions query
+│   │   │   ├── index.tsx               # Home dashboard, smart budget & category breakdown
+│   │   │   ├── transactions.tsx        # Balance, chart, filters, CSV export & history
+│   │   │   ├── add-transaction.tsx     # Manual, Receipt Scan & Voice transaction entry
+│   │   │   ├── assistant.tsx           # Conversational AI financial assistant
+│   │   │   └── profile.tsx             # User profile, accounts, preferences & actions
+│   │   ├── _layout.tsx                 # Authenticated guard & user sync coordinator
+│   │   └── onboarding.tsx              # First-launch currency & starting cash setup
+│   └── _layout.tsx                     # Root layout (Clerk, QueryClient, Theme & SafeArea)
+├── assets/                             # App icon, adaptive icon, favicon & splash screen
+├── components/                         # Modular UI components
+│   ├── add-transaction/                # Add Transaction screen components
+│   │   ├── AIActionCard.tsx            # Animated shimmer gradient AI shortcut card
+│   │   ├── CalendarPicker.tsx          # Theme-aware single-date calendar picker
+│   │   ├── GradientIconButton.tsx      # Circular gradient icon CTA button
+│   │   ├── PillGroup.tsx               # Scrollable / wrapped selection pills
+│   │   ├── ReceiptScannerModal.tsx     # Camera viewfinder, torch, scan line & gallery picker
+│   │   └── VoiceRecorderModal.tsx      # Bottom sheet voice recorder with live waveform
+│   ├── home/                           # Home tab components
+│   │   ├── BudgetModal.tsx             # Monthly budget modal with last-month suggestion
+│   │   └── TransactionRow.tsx          # Swipeable transaction row with category badge
+│   ├── profile/                        # Profile tab components
+│   │   ├── AccountModal.tsx            # Create, edit, set-default & delete account sheet
+│   │   ├── AccountsSection.tsx         # Live accounts list linking to account expenses
+│   │   ├── PreferencesSection.tsx      # Currency modal, biometric toggle & theme switcher
+│   │   ├── ProfileRow.tsx              # Standardized profile row with optional edit button
+│   │   ├── ProfileSection.tsx          # Section container with header
+│   │   ├── ProfileUserCard.tsx         # Clerk user card with avatar upload & initials
+│   │   ├── UserActionsSection.tsx      # Sign out & permanent account deletion
+│   │   └── index.ts                    # Barrel export for profile components
+│   ├── transactions/                   # Transactions tab components
+│   │   ├── DailyChartCard.tsx          # Compact daily/monthly bar chart & stats card
+│   │   └── TransactionsFilters.tsx     # Search bar, account chips & type filter bar
+│   ├── ui/
+│   │   └── InputField.tsx              # Styled form input with icon & validation feedback
+│   ├── CurrencyPicker.tsx              # Currency card & searchable CurrencyPickerModal
+│   ├── FormSheetModal.tsx              # Reusable themed bottom sheet modal & form helpers
+│   ├── SectionHeader.tsx               # Section heading with right action slot
+│   ├── ThemeToggle.tsx                 # 3-way Light / Dark / System theme control
+│   └── TimeRangeModal.tsx              # Shared All-time / Year-Month / Specific-day picker
+├── constants/
+│   ├── categories.ts                   # 21 income & expense categories (icons & colors)
+│   └── theme.ts                        # Gradient & raw hex color constants
+├── hooks/
+│   ├── mutation/
+│   │   ├── useAccountMutations.ts      # Create, update, delete & set-default mutations
+│   │   ├── useBudgetMutations.ts       # Upsert monthly budget mutation
+│   │   └── useTransactionMutations.ts  # Create & delete transaction mutations
+│   ├── queries/
+│   │   ├── useAccountsQuery.ts         # Accounts React Query hook
+│   │   ├── useBudgetQuery.ts           # Budget React Query hook
+│   │   └── useTransactionsQuery.ts     # Filterable transactions React Query hook
 │   ├── useSupabase.ts                  # Clerk JWT-authenticated Supabase client hook
-│   └── useUserSync.ts                  # Background Supabase user & default account sync
-├── lib/                                # Business logic, API services, and utilities
-│   ├── query/                          # TanStack Query client & query key factories
-│   │   ├── client.ts                   # QueryClient configuration (stale time, retry)
-│   │   └── keys.ts                     # Hierarchical query key definitions
-│   ├── schemas/                        # Zod form validation schemas
-│   │   ├── auth.ts                     # Sign-in and sign-up schemas
-│   │   └── onboarding.ts               # Currency and starting balance schemas
-│   ├── services/                       # External API & database services
-│   │   ├── accounts.ts                 # Accounts CRUD and balance operations
-│   │   ├── assistant.ts                # Gemini AI finance assistant logic & context builder
-│   │   ├── budgets.ts                  # Budget retrieval and upsert functions
-│   │   ├── extractTransaction.ts       # Multimodal receipt & voice note parser via Gemini
-│   │   └── transactions.ts             # Transaction query, insert, and balance adjustment
-│   ├── utils/                          # Helper functions
-│   │   ├── exportTransactions.ts       # CSV generation and native share trigger
-│   │   └── utils.ts                    # Price formatting, greetings, and utility functions
-│   ├── supabase.ts                     # Supabase client initializer and Clerk JWT factory
-│   └── theme.ts                        # Theme context, SecureStore persistence & tokens
-├── scripts/                            # Build and maintenance scripts
-│   └── patch-css-interop.js            # Post-install compatibility patch for NativeWind
-├── store/                              # Global state stores
-│   └── userStore.ts                    # Zustand store for currency, onboarding & sync state
-├── supabase/                           # Database migrations & SQL stored procedures
-│   └── complete_onboarding.sql         # Atomic onboarding PostgreSQL function
-├── types/                              # TypeScript type declarations
-│   ├── account.ts                      # Account & AccountType models
-│   ├── budget.ts                       # Budget data structure
-│   ├── index.ts                        # Barrel export for application types
-│   └── transaction.ts                  # Transaction, NewTransaction & ExtractedTransaction
-├── app.json                            # Expo application configuration manifest
-├── babel.config.js                     # Babel presets & NativeWind plugin configuration
-├── global.css                          # Tailwind CSS variables and global theme styles
-├── metro.config.js                     # Metro bundler config with NativeWind wrapper
-├── package.json                        # Dependencies, package versions, and npm scripts
-├── tailwind.config.js                  # Tailwind design tokens and scanned paths
-└── tsconfig.json                       # TypeScript compiler paths (`@/*`)
+│   └── useUserSync.ts                  # Clerk-to-Supabase user & default account sync
+├── lib/
+│   ├── query/
+│   │   ├── client.ts                   # Configured TanStack QueryClient
+│   │   └── keys.ts                     # Query key factories
+│   ├── schemas/
+│   │   ├── auth.ts                     # Sign-in & sign-up Zod schemas
+│   │   ├── onboarding.ts               # Onboarding starting-balance Zod schema
+│   │   └── transaction.ts              # Transaction form Zod schema
+│   ├── services/
+│   │   ├── accounts.ts                 # Accounts CRUD & default account service
+│   │   ├── assistant.ts                # Gemini contextual financial assistant service
+│   │   ├── budgets.ts                  # Budget query & upsert service
+│   │   ├── extractTransaction.ts       # Gemini receipt & voice structured extraction
+│   │   └── transactions.ts             # Transactions CRUD & balance update service
+│   ├── utils/
+│   │   ├── exportTransactions.ts       # 30-day CSV generator & native share trigger
+│   │   └── utils.ts                    # Currency formatting & time-of-day greeting
+│   ├── supabase.ts                     # Supabase client & Clerk JWT factory
+│   └── theme.ts                        # ThemeProvider, tokens, SecureStore persistence
+├── scripts/
+│   └── patch-css-interop.js            # Postinstall patch for NativeWind compatibility
+├── store/
+│   └── userStore.ts                    # Zustand store (currency, onboarding, syncError)
+├── supabase/                           # Supabase CLI config, SQL RPC & Edge Functions
+│   ├── functions/
+│   │   ├── _shared/
+│   │   │   ├── deno.d.ts               # Deno ambient types for editor support
+│   │   │   ├── emailLayout.ts          # Spendly HTML email template, escapeHtml & formatMoney
+│   │   │   ├── resend.ts               # Resend transactional email client
+│   │   │   └── supabaseAdmin.ts        # Service-role Supabase admin client
+│   │   ├── check-budget-alerts/
+│   │   │   └── index.ts                # Daily 80% / 100% budget alert Edge Function
+│   │   └── weekly-tips/
+│   │       └── index.ts                # Weekly Gemini financial tips Edge Function
+│   ├── complete_onboarding.sql         # Atomic onboarding RPC & unique default index
+│   ├── config.jsonc                    # Supabase project configuration
+│   └── README.md                       # Edge Functions deployment & secrets guide
+├── types/
+│   ├── account.ts                      # Account & AccountType definitions
+│   ├── budget.ts                       # Budget definitions
+│   ├── index.ts                        # Types barrel export
+│   └── transaction.ts                  # Transaction & ExtractedTransaction types
+├── app.json                            # Expo manifest & native plugins
+├── babel.config.js                     # Babel & NativeWind plugin configuration
+├── eslint.config.js                    # Flat ESLint configuration
+├── global.css                          # Tailwind CSS variables (:root & .dark:root)
+├── metro.config.js                     # Metro bundler config with NativeWind
+├── package.json                        # Dependencies & scripts
+├── prettier.config.js                  # Prettier & Tailwind plugin config
+├── tailwind.config.js                  # Tailwind theme tokens
+└── tsconfig.json                       # TypeScript compiler configuration
 ```
 
 ---
 
-## 🗄️ Database Architecture & Schema
+## 🗄️ Database Architecture & Edge Functions
 
-Spendly leverages Supabase (PostgreSQL) with Row-Level Security (RLS) enabled on all tables. Queries and mutations run securely in the context of the authenticated user's Clerk ID (`auth.jwt()->>'sub'`).
-
-### Tables Overview
+Spendly uses Supabase (PostgreSQL) with Row-Level Security (`auth.jwt()->>'sub'`) across all tables:
 
 ```mermaid
 erDiagram
@@ -208,6 +230,7 @@ erDiagram
         text user_id FK
         numeric amount
         timestamp last_alert_sent
+        integer last_alert_threshold
         timestamp created_at
         timestamp updated_at
     }
@@ -231,133 +254,64 @@ erDiagram
     }
 ```
 
-### PostgreSQL Stored Procedures (`supabase/complete_onboarding.sql`)
+### SQL Setup (`supabase/complete_onboarding.sql`)
 
-Spendly provides an atomic stored function to eliminate race conditions and partial state writes during user setup:
+Run `supabase/complete_onboarding.sql` in your Supabase SQL Editor to:
 
-```sql
-CREATE OR REPLACE FUNCTION complete_onboarding(
-  p_currency TEXT,
-  p_starting_balance NUMERIC DEFAULT 0
-)
-RETURNS JSONB
-LANGUAGE plpgsql
-SECURITY DEFINER
-...
-```
+- Enforce one default account per user (`accounts_one_default_per_user`).
+- Create the `complete_onboarding(p_currency, p_starting_balance)` atomic RPC function.
 
-This procedure performs three actions inside a single atomic transaction:
+### Edge Functions (`supabase/functions/`)
 
-1. Updates the user's primary selected currency in `users`.
-2. Locates or creates the user's default `Cash` account and updates the balance.
-3. Automatically inserts an initial `Starting balance` transaction under `other_income`.
+See [`supabase/README.md`](file:///c:/Users/Asus/OneDrive/Documents/All%20Codes/React%20Native/Spendly/supabase/README.md) for setting secrets (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `GEMINI_API_KEY`, optional `EMAIL_LOGO_URL`) and deploying `check-budget-alerts` and `weekly-tips`.
 
 ---
 
 ## ⚙️ Environment Variables
 
-Create a `.env` file in the root directory and supply the following configuration keys:
+Create a `.env` file in the root directory:
 
 ```env
-# Clerk Authentication (Clerk Dashboard -> API Keys)
+# Clerk Authentication
 EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_your_clerk_key_here
 
-# Supabase Project (Supabase Project Settings -> API)
+# Supabase Project
 EXPO_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
 EXPO_PUBLIC_SUPABASE_KEY=your_supabase_anon_public_key_here
 
-# Google Gemini AI (Google AI Studio -> API Keys)
+# Google Gemini AI
 EXPO_PUBLIC_GEMINI_API_KEY=your_gemini_api_key_here
 ```
-
-> [!IMPORTANT]
->
-> - **Clerk**: Ensure your Clerk instance has JWT templates configured or that the default Clerk session token is used for Supabase integration.
-> - **Supabase**: Execute the SQL migration inside `supabase/complete_onboarding.sql` via your Supabase SQL Editor before launching onboarding.
-> - **Gemini**: Required for AI Assistant conversations, receipt parsing, and voice note transcription.
 
 ---
 
 ## 🛠️ Getting Started
 
-### Prerequisites
-
-- [Node.js](https://nodejs.org/) (v18 or higher recommended)
-- [Expo Go](https://expo.dev/go) app on your iOS / Android device, or a configured Android Emulator / iOS Simulator.
-
-### Installation
-
-1. Clone the repository and navigate into the project directory:
-
-   ```bash
-   git clone https://github.com/your-username/spendly.git
-   cd Spendly
-   ```
-
-2. Install project dependencies:
-
+1. **Install dependencies**:
    ```bash
    npm install
    ```
-
-3. Setup your environment variables by copying `.env.example` or creating `.env` as documented above.
-
-4. Deploy the Supabase SQL functions:
-   - Navigate to the **SQL Editor** in your Supabase dashboard.
-   - Paste and execute the contents of [`supabase/complete_onboarding.sql`](file:///c:/Users/Asus/OneDrive/Documents/All%20Codes/React%20Native/Spendly/supabase/complete_onboarding.sql).
-
-### Running the Application
-
-Start the Expo development server:
-
-```bash
-npm start
-```
-
-Use the terminal interactive controls to target your preferred platform:
-
-- Press <kbd>a</kbd> to open in the **Android Emulator** or physical device.
-- Press <kbd>i</kbd> to open in the **iOS Simulator** (macOS only).
-- Press <kbd>w</kbd> to open in a **Web Browser**.
+2. **Configure `.env`** with your Clerk, Supabase, and Gemini API keys.
+3. **Run SQL setup**: Execute [`supabase/complete_onboarding.sql`](file:///c:/Users/Asus/OneDrive/Documents/All%20Codes/React%20Native/Spendly/supabase/complete_onboarding.sql) in the Supabase SQL Editor.
+4. **Start the development server**:
+   ```bash
+   npx expo start -c
+   ```
+   Press `a` for Android, `i` for iOS, or `w` for Web.
 
 ---
 
 ## 📜 Available Scripts
 
-| Script     | Command                                  | Purpose                                                        |
-| :--------- | :--------------------------------------- | :------------------------------------------------------------- |
-| `start`    | `expo start`                             | Starts the interactive Expo Metro development server           |
-| `android`  | `expo start --android`                   | Launches the project on a connected Android device or emulator |
-| `ios`      | `expo start --ios`                       | Launches the project on an iOS simulator                       |
-| `web`      | `expo start --web`                       | Starts the app in a local browser session                      |
-| `lint`     | `eslint . && prettier -c ...`            | Checks code formatting and lints TypeScript / JSX              |
-| `format`   | `eslint . --fix && prettier ... --write` | Automatically fixes lint issues and formats all code           |
-| `prebuild` | `expo prebuild`                          | Generates native `android/` and `ios/` build projects          |
-
----
-
-## 🎨 Theme & Styling Architecture
-
-Spendly uses a dual-layer styling engine designed for maximum consistency:
-
-1. **Tailwind Utilities (`global.css`)**:
-   Declares semantic HSL color tokens for `:root` (light) and `.dark:root` (dark) following modern design guidelines. Used in JSX via NativeWind `className` attributes:
-
-   ```tsx
-   <View className="rounded-2xl border border-border bg-background p-4">
-     <Text className="font-semibold text-foreground">Spendly</Text>
-     <Text className="text-sm text-muted-foreground">Track your spending</Text>
-   </View>
-   ```
-
-2. **JavaScript Color Tokens (`lib/theme.ts`)**:
-   Supplies raw hex strings for native props that cannot receive CSS class names, such as chart bars, vector icons, tab indicators, and native status bars:
-   ```tsx
-   import { useThemeColors, useAppTheme } from '@/lib/theme';
-
-   const colors = useThemeColors();
-   const { themePreference, setThemePreference, isDark } = useAppTheme();
-   ```
+| Script     | Command                                  | Purpose                                              |
+| :--------- | :--------------------------------------- | :--------------------------------------------------- |
+| `start`    | `expo start`                             | Starts the interactive Expo Metro development server |
+| `android`  | `expo start --android`                   | Launches on Android emulator or connected device     |
+| `ios`      | `expo start --ios`                       | Launches on iOS simulator                            |
+| `web`      | `expo start --web`                       | Starts the app in a browser                          |
+| `lint`     | `eslint . && prettier -c ...`            | Checks lint rules and Prettier formatting            |
+| `format`   | `eslint . --fix && prettier ... --write` | Auto-fixes lint issues and formats code              |
+| `prebuild` | `expo prebuild`                          | Generates native `android/` and `ios/` directories   |
 
 ---
 
