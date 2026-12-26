@@ -423,9 +423,7 @@ export default function HomeTab() {
                 </Pressable>
               }
             />
-            <Pressable
-              onPress={() => setBudgetModalOpen(true)}
-              className="rounded-2xl border border-border bg-card p-4 active:bg-accent">
+            <View className="rounded-2xl border border-border bg-card p-4">
               {hasBudget ? (
                 <>
                   <View className="flex-row items-end justify-between">
@@ -508,8 +506,9 @@ export default function HomeTab() {
                   ) : null}
                 </>
               ) : (
-                /* empty state: unchanged except the mt-4 block below stays the same */
-                <View className="flex-row items-center gap-3 rounded-2xl border border-dashed border-border p-4">
+                <Pressable
+                  onPress={() => setBudgetModalOpen(true)}
+                  className="flex-row items-center gap-3 rounded-2xl border border-dashed border-border p-4 active:bg-accent">
                   <View className="h-10 w-10 items-center justify-center rounded-full bg-chart-2/10">
                     <Target size={18} color={colors.chart2} />
                   </View>
@@ -522,9 +521,9 @@ export default function HomeTab() {
                     </Text>
                   </View>
                   <ChevronRight size={18} color={colors.mutedForeground} />
-                </View>
+                </Pressable>
               )}
-            </Pressable>
+            </View>
           </View>
 
           {/* ===== SPENDING BY CATEGORY ===== */}

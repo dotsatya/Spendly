@@ -33,7 +33,7 @@
   .dark:root {
     --background: 0, 0%, 8%;
     --foreground: 30 24% 98%;
-    --card: 20 14% 3%;
+    --card: 0, 0%, 12%;
     --card-foreground: 30 24% 98%;
     --popover: 17 14% 10%;
     --popover-foreground: 30 24% 98%;
