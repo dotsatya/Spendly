@@ -37,7 +37,13 @@
         }
       ],
       "expo-font",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Spendly to unlock with Face ID."
+        }
+      ]
     ],
     "orientation": "portrait",
     "icon": "./assets/icon.png",

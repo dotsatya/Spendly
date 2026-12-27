@@ -339,7 +339,9 @@ export default function HomeTab() {
           <View className=" py-5">
             <Text className="text-xs font-medium text-background/50">Total balance</Text>
 
-            <Text className="text-[32px] font-extrabold tracking-tight text-background">
+            <Text
+              style={{ fontVariant: ['tabular-nums'] }}
+              className="text-[32px] font-extrabold tracking-tight text-background">
               {formatPrice(totalBalance, currency)}
             </Text>
 
@@ -381,7 +383,7 @@ export default function HomeTab() {
                       <Icon size={20} color={action.color} strokeWidth={2.2} />
                     </View>
 
-                    <Text className="text-center text-[10.5px] font-semibold leading-tight text-background">
+                    <Text className="text-center text-[11px] font-semibold leading-tight text-background">
                       {action.label}
                     </Text>
                   </TouchableOpacity>
@@ -402,7 +404,9 @@ export default function HomeTab() {
               <Sparkles size={18} color={colors.chart2} />
             </View>
             <View className="flex-1">
-              <Text className="text-sm font-semibold text-foreground">Ask AI about your money</Text>
+              <Text className="text-[15px] font-semibold tracking-tight text-foreground">
+                Ask AI about your money
+              </Text>
               <Text className="mt-0.5 text-xs text-muted-foreground">
                 Get answers on spending, savings and budgets.
               </Text>
@@ -429,7 +433,8 @@ export default function HomeTab() {
                   <View className="flex-row items-end justify-between">
                     <View className="flex-row items-baseline gap-1.5">
                       <Text
-                        className={`mt-1 text-[32px] font-extrabold tracking-tight ${
+                        style={{ fontVariant: ['tabular-nums'] }}
+                        className={`mt-1 text-[28px] font-extrabold tracking-tight ${
                           remaining >= 0 ? 'text-foreground' : 'text-destructive'
                         }`}>
                         {formatPrice(Math.abs(remaining), currency)}

@@ -203,6 +203,7 @@ export default function TransactionsTab() {
         <FlatList
           data={filteredTransactions}
           keyExtractor={(item) => item.id}
+          keyboardShouldPersistTaps="handled"
           renderItem={({ item }) => (
             <TransactionRow tx={item} onDelete={() => handleDelete(item)} />
           )}
@@ -229,6 +230,7 @@ export default function TransactionsTab() {
                       {selectedAccount ? `${selectedAccount.name} balance` : 'Total balance'}
                     </Text>
                     <Text
+                      style={{ fontVariant: ['tabular-nums'] }}
                       className={`mt-1 text-2xl font-extrabold tracking-tight ${
                         currentBalance < 0 ? 'text-destructive' : 'text-foreground'
                       }`}>

@@ -5,6 +5,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { CurrencyEntry, CurrencyPickerModal } from '@/components/CurrencyPicker';
 import ThemeToggle from '@/components/ThemeToggle';
 import { useSupabase } from '@/hooks/useSupabase';
+import {
+  authenticateDeviceLock,
+  canUseDeviceLock,
+  setStoredBiometricLock,
+} from '@/lib/biometricLock';
 import { useAppTheme, useThemeColors } from '@/lib/theme';
 import { useUserStore } from '@/store/userStore';
 import ProfileRow from './ProfileRow';
@@ -17,10 +22,12 @@ export default function PreferencesSection() {
   const colors = useThemeColors();
   const currency = useUserStore((state) => state.currency);
   const setCurrency = useUserStore((state) => state.setCurrency);
+  const biometricLockEnabled = useUserStore((state) => state.biometricLockEnabled);
+  const setBiometricLockEnabled = useUserStore((state) => state.setBiometricLockEnabled);
 
   const [currencyPickerOpen, setCurrencyPickerOpen] = useState(false);
   const [updatingCurrency, setUpdatingCurrency] = useState(false);
-  const [biometricLock, setBiometricLock] = useState(false);
+  const [togglingLock, setTogglingLock] = useState(false);
 
   const handleCurrencySelect = async (selected: CurrencyEntry) => {
     setCurrencyPickerOpen(false);
@@ -42,6 +49,38 @@ export default function PreferencesSection() {
     }
   };
 
+  const handleToggleBiometricLock = async (nextValue: boolean) => {
+    if (togglingLock) return;
+    setTogglingLock(true);
+
+    try {
+      if (nextValue) {
+        const supported = await canUseDeviceLock();
+        if (!supported) {
+          Alert.alert(
+            'Screen lock required',
+            'Set up a fingerprint, face unlock, or device PIN in your phone Settings before enabling app lock.'
+          );
+          return;
+        }
+
+        const auth = await authenticateDeviceLock('Enable Spendly app lock');
+        if (!auth.success) return;
+
+        await setStoredBiometricLock(true);
+        setBiometricLockEnabled(true);
+      } else {
+        const auth = await authenticateDeviceLock('Disable Spendly app lock');
+        if (!auth.success) return;
+
+        await setStoredBiometricLock(false);
+        setBiometricLockEnabled(false);
+      }
+    } finally {
+      setTogglingLock(false);
+    }
+  };
+
   return (
     <>
       <ProfileSection title="Preferences">
@@ -58,11 +97,15 @@ export default function PreferencesSection() {
           icon="lock-closed-outline"
           title="Biometric lock"
           showChevron={false}
+          disabled={togglingLock}
           borderBottom={true}
           rightElement={
             <Switch
-              value={biometricLock}
-              onValueChange={setBiometricLock}
+              value={biometricLockEnabled}
+              disabled={togglingLock}
+              onValueChange={(value) => {
+                void handleToggleBiometricLock(value);
+              }}
               trackColor={{ false: colors.muted, true: colors.chart2 }}
               thumbColor="#FFFFFF"
             />
@@ -87,7 +130,9 @@ export default function PreferencesSection() {
                 />
               </View>
               <View>
-                <Text className="text-sm font-medium text-card-foreground">Theme</Text>
+                <Text className="text-[15px] font-semibold tracking-tight text-card-foreground">
+                  Theme
+                </Text>
                 <Text className="text-xs text-muted-foreground">
                   {themePreference === 'system'
                     ? `Follows device appearance (${resolvedTheme})`

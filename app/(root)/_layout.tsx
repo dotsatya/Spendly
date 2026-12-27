@@ -1,3 +1,4 @@
+import { BiometricLockGate } from '@/components/BiometricLockGate';
 import { useUserSync } from '@/hooks/useUserSync';
 import { useThemeColors } from '@/lib/theme';
 import { useUserStore } from '@/store/userStore';
@@ -50,5 +51,9 @@ export default function RootGroupLayout() {
 
   if (needsOnboarding && pathname !== '/onboarding') return <Redirect href="/(root)/onboarding" />;
 
-  return <Slot />;
+  return (
+    <BiometricLockGate>
+      <Slot />
+    </BiometricLockGate>
+  );
 }

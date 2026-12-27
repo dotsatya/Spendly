@@ -7,6 +7,8 @@ interface UserStore {
   setNeedsOnboarding: (value: boolean | null) => void;
   syncError: string | null;
   setSyncError: (value: string | null) => void;
+  biometricLockEnabled: boolean;
+  setBiometricLockEnabled: (value: boolean) => void;
 }
 
 export const useUserStore = create<UserStore>((set) => ({
@@ -16,4 +18,6 @@ export const useUserStore = create<UserStore>((set) => ({
   setNeedsOnboarding: (value) => set({ needsOnboarding: value }),
   syncError: null,
   setSyncError: (value) => set({ syncError: value }),
+  biometricLockEnabled: false,
+  setBiometricLockEnabled: (value) => set({ biometricLockEnabled: value }),
 }));

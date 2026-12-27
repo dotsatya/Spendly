@@ -6,10 +6,11 @@ import { useThemeColors } from '@/lib/theme';
 import { useUserStore } from '@/store/userStore';
 import { useUser } from '@clerk/expo';
 import { Feather } from '@expo/vector-icons';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -74,6 +75,13 @@ export default function AssistantScreen() {
   const [focused, setFocused] = useState(false);
   const [sending, setSending] = useState(false);
 
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidShow', () => {
+      listRef.current?.scrollToEnd({ animated: true });
+    });
+    return () => sub.remove();
+  }, []);
+
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || sending || !user) return;
@@ -121,7 +129,7 @@ export default function AssistantScreen() {
       </View>
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
         keyboardVerticalOffset={Platform.OS === 'ios' ? -70 : 0}
         className="flex-1">
         <FlatList

@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import { useAuth, useUser } from '@clerk/expo';
 import { useRouter } from 'expo-router';
 import { useSupabase } from '@/hooks/useSupabase';
+import { setStoredBiometricLock } from '@/lib/biometricLock';
 import { useUserStore } from '@/store/userStore';
 import ProfileSection from './ProfileSection';
 import ProfileRow from './ProfileRow';
@@ -27,6 +28,8 @@ export default function UserActionsSection() {
             try {
               useUserStore.getState().setNeedsOnboarding(null);
               useUserStore.getState().setSyncError(null);
+              useUserStore.getState().setBiometricLockEnabled(false);
+              await setStoredBiometricLock(false);
               await signOut();
               router.replace('/(auth)/sign_in');
             } catch (error) {
@@ -68,6 +71,8 @@ export default function UserActionsSection() {
               // 3. Clear user store state
               useUserStore.getState().setNeedsOnboarding(null);
               useUserStore.getState().setSyncError(null);
+              useUserStore.getState().setBiometricLockEnabled(false);
+              await setStoredBiometricLock(false);
 
               // 4. Sign out and redirect
               await signOut();

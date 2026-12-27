@@ -4,6 +4,7 @@ import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
+import { suppressNextBiometricLock } from '@/lib/biometricLock';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
@@ -132,6 +133,7 @@ export function ReceiptScannerModal({
     const libraryPermission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!libraryPermission.granted) return;
 
+    suppressNextBiometricLock();
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       quality: 0.7,

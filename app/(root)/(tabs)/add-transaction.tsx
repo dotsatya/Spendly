@@ -47,7 +47,6 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -278,9 +277,7 @@ export default function AddTransactionScreen() {
         )}
       </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        className="flex-1">
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
         {loadingAccounts ? (
           <View className="gap-4 px-5 pt-2">
             <View className="flex-row gap-3">
@@ -407,7 +404,7 @@ export default function AddTransactionScreen() {
               </View>
 
               {/* Hero Amount Input */}
-              <Text className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <Text className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
                 Amount
               </Text>
               <View
@@ -457,7 +454,7 @@ export default function AddTransactionScreen() {
             {/* ===== Category Dropdown ===== */}
             <View className="mb-5">
               <View className="mb-2.5 flex-row items-center justify-between">
-                <Text className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <Text className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
                   Category
                 </Text>
                 <Text className="text-[11px] text-muted-foreground">
@@ -504,7 +501,7 @@ export default function AddTransactionScreen() {
 
             {/* ===== Account ===== */}
             <View className="mb-5">
-              <Text className="mb-2.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <Text className="mb-2.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
                 Account
               </Text>
               <PillGroup
@@ -529,7 +526,7 @@ export default function AddTransactionScreen() {
               {/* Date Selector */}
               <View>
                 <View className="mb-2 flex-row items-center justify-between">
-                  <Text className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  <Text className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
                     Date
                   </Text>
                   <View className="flex-row gap-1.5">
@@ -602,7 +599,7 @@ export default function AddTransactionScreen() {
 
               {/* Description / Note */}
               <View>
-                <Text className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <Text className="mb-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
                   Note (optional)
                 </Text>
                 <Controller
@@ -658,7 +655,7 @@ export default function AddTransactionScreen() {
                 saving ? 'opacity-70' : ''
               }`}>
               {saving ? <ActivityIndicator size="small" color={colors.primaryForeground} /> : null}
-              <Text className="text-sm font-bold text-primary-foreground">
+              <Text className="text-[15px] font-bold text-primary-foreground">
                 {saving ? 'Saving…' : type === 'INCOME' ? 'Save Income' : 'Save Expense'}
               </Text>
             </TouchableOpacity>

@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, Image, ActivityIndicator, Alert } from 'r
 import { Ionicons } from '@expo/vector-icons';
 import { useUser } from '@clerk/expo';
 import * as ImagePicker from 'expo-image-picker';
+import { suppressNextBiometricLock } from '@/lib/biometricLock';
 import { useThemeColors } from '@/lib/theme';
 
 export default function ProfileUserCard() {
@@ -28,6 +29,7 @@ export default function ProfileUserCard() {
       return;
     }
 
+    suppressNextBiometricLock();
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsEditing: true,

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   FlatList,
+  KeyboardAvoidingView,
   Modal,
   Pressable,
   Text,
@@ -138,7 +139,8 @@ export function CurrencyPickerModal({
         </View>
 
         {/* Currency list */}
-        <FlatList
+        <KeyboardAvoidingView behavior="padding" className="flex-1">
+          <FlatList
           data={filtered}
           keyExtractor={(item) => item.code}
           keyboardShouldPersistTaps="handled"
@@ -191,7 +193,8 @@ export function CurrencyPickerModal({
               </TouchableOpacity>
             );
           }}
-        />
+          />
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );

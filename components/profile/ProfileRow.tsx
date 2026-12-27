@@ -55,7 +55,7 @@ export default function ProfileRow({
         <View className="flex-1 flex-row items-center">
           <Text
             numberOfLines={1}
-            className={`shrink text-sm font-medium ${
+            className={`shrink text-[15px] font-semibold tracking-tight ${
               destructive ? 'text-destructive' : 'text-card-foreground'
             }`}>
             {title}
@@ -85,7 +85,13 @@ export default function ProfileRow({
           rightElement
         ) : (
           <>
-            {value ? <Text className="mr-2 text-xs text-muted-foreground">{value}</Text> : null}
+            {value ? (
+              <Text
+                style={{ fontVariant: ['tabular-nums'] }}
+                className="mr-2 text-sm font-semibold text-muted-foreground">
+                {value}
+              </Text>
+            ) : null}
             {showChevron && onPress ? (
               <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
             ) : null}

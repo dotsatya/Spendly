@@ -238,7 +238,7 @@ export function DailyChartCard({
     <View className="mb-3 rounded-2xl border border-border bg-card p-4">
       {/* Title + period dropdown */}
       <View className="flex-row items-center justify-between">
-        <Text className="text-base font-bold text-foreground">{title}</Text>
+        <Text className="text-[17px] font-bold tracking-tight text-foreground">{title}</Text>
         <Pressable
           onPress={() => setPickerOpen(true)}
           className="flex-row items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 active:opacity-80">
@@ -259,7 +259,10 @@ export function DailyChartCard({
                 <View className="h-2 w-2 rounded-full bg-green-400" />
                 <Text className="text-[11px] font-medium text-muted-foreground">Income</Text>
               </View>
-              <Text className="mt-1 text-sm font-bold text-foreground" numberOfLines={1}>
+              <Text
+                style={{ fontVariant: ['tabular-nums'] }}
+                className="mt-1 text-base font-bold text-foreground"
+                numberOfLines={1}>
                 {formatPrice(totalIncome, currency)}
               </Text>
             </View>
@@ -268,7 +271,10 @@ export function DailyChartCard({
                 <View className="h-2 w-2 rounded-full bg-red-400" />
                 <Text className="text-[11px] font-medium text-muted-foreground">Expense</Text>
               </View>
-              <Text className="mt-1 text-sm font-bold text-foreground" numberOfLines={1}>
+              <Text
+                style={{ fontVariant: ['tabular-nums'] }}
+                className="mt-1 text-base font-bold text-foreground"
+                numberOfLines={1}>
                 {formatPrice(totalExpense, currency)}
               </Text>
             </View>
@@ -281,6 +287,7 @@ export function DailyChartCard({
               {mode === 'INCOME' ? 'Earned' : 'Spent'} {isAllTime ? 'all time' : `in ${periodLabel}`}
             </Text>
             <Text
+              style={{ fontVariant: ['tabular-nums'] }}
               className="mt-0.5 text-2xl font-extrabold tracking-tight text-foreground"
               numberOfLines={1}
               adjustsFontSizeToFit>
@@ -291,18 +298,24 @@ export function DailyChartCard({
           {!isEmpty ? (
             <View className="flex-row gap-2">
               <View className="rounded-xl bg-secondary px-2.5 py-1.5">
-                <Text className="text-[10px] font-medium text-muted-foreground">
+                <Text className="text-[11px] font-medium text-muted-foreground">
                   Peak ({format(peak.date, isAllTime ? 'MMM' : 'd MMM')})
                 </Text>
-                <Text className="text-xs font-bold text-foreground" numberOfLines={1}>
+                <Text
+                  style={{ fontVariant: ['tabular-nums'] }}
+                  className="text-xs font-bold text-foreground"
+                  numberOfLines={1}>
                   {formatPrice(valueOf(peak), currency)}
                 </Text>
               </View>
               <View className="rounded-xl bg-secondary px-2.5 py-1.5">
-                <Text className="text-[10px] font-medium text-muted-foreground">
+                <Text className="text-[11px] font-medium text-muted-foreground">
                   Avg/{isAllTime ? 'mo' : 'day'}
                 </Text>
-                <Text className="text-xs font-bold text-foreground" numberOfLines={1}>
+                <Text
+                  style={{ fontVariant: ['tabular-nums'] }}
+                  className="text-xs font-bold text-foreground"
+                  numberOfLines={1}>
                   {formatPrice(average, currency)}
                 </Text>
               </View>
