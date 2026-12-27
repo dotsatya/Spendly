@@ -71,6 +71,7 @@ Deno.serve(async () => {
 
   let sent = 0;
   let failed = 0;
+  const errors: string[] = [];
 
   for (const user of users ?? []) {
     if (!user.email) continue;
@@ -149,11 +150,16 @@ Deno.serve(async () => {
       sent++;
     } catch (err) {
       failed++;
+      const message = err instanceof Error ? err.message : String(err);
+      errors.push(message);
       console.error(`Weekly tips failed for user ${user.clerk_id}:`, err);
     }
   }
 
-  return new Response(JSON.stringify({ sent, failed }), {
-    headers: { "Content-Type": "application/json" },
-  });
+  return new Response(
+    JSON.stringify(failed > 0 ? { sent, failed, errors } : { sent, failed }),
+    {
+      headers: { "Content-Type": "application/json" },
+    }
+  );
 });

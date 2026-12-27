@@ -1,20 +1,20 @@
 // Logo hosted in the public "email-assets" Supabase Storage bucket —
 // email clients only load images from a public URL, not local app assets.
-const LOGO_URL = Deno.env.get("EMAIL_LOGO_URL");
+const LOGO_URL = Deno.env.get('EMAIL_LOGO_URL');
 
 export function escapeHtml(value: string): string {
   return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 export function formatMoney(amount: number, currency: string): string {
   try {
-    return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
-      style: "currency",
+    return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
+      style: 'currency',
       currency,
       maximumFractionDigits: 2,
     }).format(amount);

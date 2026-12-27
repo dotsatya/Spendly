@@ -33,6 +33,7 @@ Deno.serve(async () => {
 
   let sent = 0;
   let failed = 0;
+  const errors: string[] = [];
 
   for (const budget of budgets ?? []) {
     if (!budget.amount || budget.amount <= 0) continue;
@@ -134,11 +135,16 @@ Deno.serve(async () => {
       sent++;
     } catch (err) {
       failed++;
+      const message = err instanceof Error ? err.message : String(err);
+      errors.push(message);
       console.error(`Budget alert failed for user ${budget.user_id}:`, err);
     }
   }
 
-  return new Response(JSON.stringify({ sent, failed }), {
-    headers: { "Content-Type": "application/json" },
-  });
+  return new Response(
+    JSON.stringify(failed > 0 ? { sent, failed, errors } : { sent, failed }),
+    {
+      headers: { "Content-Type": "application/json" },
+    }
+  );
 });

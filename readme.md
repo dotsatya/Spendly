@@ -1,6 +1,10 @@
-# Spendly 💸
+<p align="center">
+  <img src="https://evwoeoshvsjpazonsfms.supabase.co/storage/v1/object/public/Spendly%20logo/spendly.png" alt="Spendly Logo" width="96" />
+</p>
 
-> **Track your spending. Own your savings.**
+<h1 align="center">Spendly</h1>
+
+<p align="center"><strong>Track your spending. Own your savings.</strong></p>
 
 Spendly is an AI-powered personal finance and expense-tracking mobile application built with **React Native**, **Expo SDK 58**, **NativeWind v4 (Tailwind CSS)**, **Clerk**, **Supabase**, and **Google Gemini API**. Designed with a unified Light/Dark design system, Spendly delivers real-time net-worth tracking across accounts, smart monthly budgeting, multimodal transaction capture (AI receipt scanning and voice entry), conversational AI insights, and automated Supabase email alerts & weekly coaching tips.
 
