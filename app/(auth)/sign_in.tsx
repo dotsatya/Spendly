@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSignIn } from '@clerk/expo';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { AuthDivider, GoogleSignInButton } from '@/components/GoogleSignInButton';
 import { SignInFormValues, signInSchema } from '@/lib/schemas/auth';
 import { useThemeColors } from '@/lib/theme';
 
@@ -120,6 +121,13 @@ export default function SignIn() {
                 Log in to manage your budget and stay on top of your finances.
               </Text>
             </View>
+
+            <GoogleSignInButton
+              label="Continue with Google"
+              disabled={isSubmitting}
+              onError={(msg) => setAuthError(msg)}
+            />
+            <AuthDivider />
 
             {/* LOGIN FORM */}
             <View className="gap-6">

@@ -15,6 +15,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { AuthDivider, GoogleSignInButton } from '@/components/GoogleSignInButton';
 import InputField from '@/components/ui/InputField';
 import { signUpSchema, SignUpFormValues, codeSchema, CodeFormValues } from '@/lib/schemas/auth';
 import { useThemeColors } from '@/lib/theme';
@@ -223,6 +224,13 @@ export default function SignUpScreen() {
                   Join Spendly and take full control of your finances.
                 </Text>
               </View>
+
+              <GoogleSignInButton
+                label="Continue with Google"
+                disabled={isLoading}
+                onError={(msg) => Alert.alert('Google sign up failed', msg)}
+              />
+              <AuthDivider />
 
               {/* FORM */}
               <View className="gap-5">
