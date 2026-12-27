@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-export type PillOption<T extends string> = {
+type PillOption<T extends string> = {
   key: T;
   label: string;
   icon?: string;

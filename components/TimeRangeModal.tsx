@@ -8,7 +8,7 @@ import { useThemeColors } from '@/lib/theme';
 
 export const getDefaultMonthPeriod = () => format(new Date(), 'yyyy-MM');
 
-export const formatDayKey = (d: Date) => format(d, 'yyyy-MM-dd');
+const formatDayKey = (d: Date) => format(d, 'yyyy-MM-dd');
 
 export function parseTimeRangePeriod(period: string) {
   const isDay = period.startsWith('day:');

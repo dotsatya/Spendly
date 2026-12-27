@@ -65,7 +65,7 @@ const withAlpha = (hex: string, alpha: number) =>
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
-export interface ThemeContextType {
+interface ThemeContextType {
   themePreference: ThemePreference;
   resolvedTheme: 'light' | 'dark';
   isDark: boolean;
@@ -74,7 +74,7 @@ export interface ThemeContextType {
 
 const THEME_STORAGE_KEY = 'spendly_theme_preference';
 
-export async function getStoredThemePreference(): Promise<ThemePreference | null> {
+async function getStoredThemePreference(): Promise<ThemePreference | null> {
   try {
     if (Platform.OS === 'web') {
       if (typeof window !== 'undefined' && window.localStorage) {
@@ -91,7 +91,7 @@ export async function getStoredThemePreference(): Promise<ThemePreference | null
   }
 }
 
-export async function setStoredThemePreference(mode: ThemePreference): Promise<void> {
+async function setStoredThemePreference(mode: ThemePreference): Promise<void> {
   try {
     if (Platform.OS === 'web') {
       if (typeof window !== 'undefined' && window.localStorage) {

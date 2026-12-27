@@ -170,7 +170,6 @@ export default function HomeTab() {
         color: getCategoryConfig(category as Transaction['category']).color,
       }));
   }, [transactions, categoryPeriod]);
-  // console.log(totalBalance, monthTransactions);
 
   const initials =
     [user?.firstName, user?.lastName]
@@ -273,7 +272,6 @@ export default function HomeTab() {
   const budgetState: 'ok' | 'warn' | 'over' =
     spentRatio >= 1 ? 'over' : spentRatio >= 0.7 ? 'warn' : 'ok';
 
-  // Full class strings so NativeWind can see them at build time.
   // Full class strings so NativeWind can see them at build time.
   const BUDGET_STATE = {
     ok: { label: 'On track', bar: 'bg-green-400' },
