@@ -59,8 +59,8 @@ export default function ProfileUserCard() {
   };
 
   return (
-    <View className="mt-3 px-5">
-      <View className="flex-row items-center rounded-3xl bg-primary px-5 py-6">
+    <View className="mt-3" style={{ paddingHorizontal: 20 }}>
+      <View className="flex-row items-center rounded-3xl border border-border bg-card px-5 py-5">
         {/* Avatar */}
         <TouchableOpacity
           onPress={handlePickAvatar}
@@ -68,34 +68,34 @@ export default function ProfileUserCard() {
           activeOpacity={0.8}
           className="relative">
           {uploadingAvatar ? (
-            <View className="h-20 w-20 items-center justify-center rounded-full border-2 border-primary-foreground bg-primary-foreground/15">
-              <ActivityIndicator color={colors.primaryForeground} />
+            <View className="h-16 w-16 items-center justify-center rounded-full border border-border bg-secondary">
+              <ActivityIndicator color={colors.foreground} />
             </View>
           ) : user?.imageUrl && user.hasImage ? (
             <Image
               source={{ uri: user.imageUrl }}
-              className="h-20 w-20 rounded-full border-2 border-primary-foreground"
+              className="h-16 w-16 rounded-full border border-border"
             />
           ) : (
-            <View className="h-20 w-20 items-center justify-center rounded-full bg-primary-foreground">
-              <Text className="text-2xl font-bold text-primary">{initials}</Text>
+            <View className="h-16 w-16 items-center justify-center rounded-full bg-secondary">
+              <Text className="text-xl font-bold text-foreground">{initials}</Text>
             </View>
           )}
 
-          <View className="absolute bottom-0 right-0 h-7 w-7 items-center justify-center rounded-full border-2 border-primary bg-primary-foreground">
-            <Ionicons name="camera" size={12} color={colors.primary} />
+          <View className="absolute bottom-0 right-0 h-6 w-6 items-center justify-center rounded-full border border-border bg-background">
+            <Ionicons name="camera" size={11} color={colors.foreground} />
           </View>
         </TouchableOpacity>
 
         {/* User Details */}
         <View className="ml-4 flex-1">
-          <Text numberOfLines={1} className="text-lg font-bold text-primary-foreground">
+          <Text numberOfLines={1} className="text-lg font-bold tracking-tight text-foreground">
             {fullName}
           </Text>
 
           <View className="mt-1 flex-row items-center">
-            <Ionicons name="mail-outline" size={13} color={colors.primaryForeground} />
-            <Text numberOfLines={1} className="ml-1.5 flex-1 text-sm text-primary-foreground/85">
+            <Ionicons name="mail-outline" size={13} color={colors.mutedForeground} />
+            <Text numberOfLines={1} className="ml-1.5 flex-1 text-sm text-muted-foreground">
               {email}
             </Text>
           </View>

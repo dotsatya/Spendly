@@ -5,6 +5,7 @@ import { ReceiptScannerModal } from '@/components/add-transaction/ReceiptScanner
 import { VoiceRecorderModal } from '@/components/add-transaction/VoiceRecorderModal';
 import { FormSheetModal } from '@/components/FormSheetModal';
 import {
+  CategoryIconGlyph,
   CategoryKey,
   EXPENSE_CATEGORIES,
   getCategoryConfig,
@@ -33,7 +34,6 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Calendar,
-  Check,
   ChevronDown,
   FileText,
   RotateCcw,
@@ -254,7 +254,9 @@ export default function AddTransactionScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       {/* ===== Header ===== */}
-      <View className="flex-row items-center justify-between px-5 pb-3 pt-4">
+      <View
+        className="flex-row items-center justify-between pb-3 pt-4"
+        style={{ paddingHorizontal: 20 }}>
         <View>
           <Text className="text-2xl font-extrabold tracking-tight text-foreground">
             Add Transaction
@@ -267,12 +269,12 @@ export default function AddTransactionScreen() {
         {isAI && (
           <Pressable
             onPress={handleReset}
-            className="flex-row items-center gap-1.5 rounded-full border border-chart-2/40 bg-chart-2/10 px-3 py-1.5 active:opacity-80">
-            <Sparkles size={12} color={colors.chart2} />
-            <Text className="text-[11px] font-bold text-chart-2">
+            className="flex-row items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1.5 active:opacity-80">
+            <Sparkles size={12} color={colors.foreground} />
+            <Text className="text-[11px] font-bold text-foreground">
               {inputMethod === 'RECEIPT_SCAN' ? 'Scanned' : 'Voice'}
             </Text>
-            <RotateCcw size={11} color={colors.chart2} />
+            <RotateCcw size={11} color={colors.foreground} />
           </Pressable>
         )}
       </View>
@@ -348,10 +350,10 @@ export default function AddTransactionScreen() {
 
             {/* ===== Voice Transcript Banner ===== */}
             {voiceTranscript ? (
-              <View className="mb-4 flex-row items-start gap-2.5 rounded-2xl border border-chart-2/30 bg-chart-2/10 px-4 py-3">
-                <Sparkles size={15} color={colors.chart2} style={{ marginTop: 2 }} />
+              <View className="mb-4 flex-row items-start gap-2.5 rounded-2xl border border-border bg-secondary/70 px-4 py-3">
+                <Sparkles size={15} color={colors.foreground} style={{ marginTop: 2 }} />
                 <View className="flex-1">
-                  <Text className="text-[11px] font-bold uppercase tracking-wider text-chart-2">
+                  <Text className="text-[11px] font-bold uppercase tracking-wider text-foreground">
                     Voice transcript
                   </Text>
                   <Text className="mt-0.5 text-xs italic leading-5 text-foreground">
@@ -412,12 +414,14 @@ export default function AddTransactionScreen() {
                   errors.amount
                     ? 'border-destructive'
                     : amountFocused
-                      ? 'border-chart-2'
+                      ? 'border-foreground'
                       : 'border-input'
                 }`}>
                 <Text
                   className={`mr-2 text-2xl font-extrabold ${
-                    type === 'INCOME' ? 'text-green-500' : 'text-chart-2'
+                    type === 'INCOME'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-red-500 dark:text-red-400'
                   }`}>
                   {currencySymbol}
                 </Text>
@@ -468,12 +472,15 @@ export default function AddTransactionScreen() {
                   errors.category ? 'border-destructive' : 'border-input'
                 }`}>
                 <View className="flex-row items-center gap-3">
-                  {activeCategoryConfig ? (
+                  {activeCategoryConfig && category ? (
                     <>
-                      <View
-                        className="h-8 w-8 items-center justify-center rounded-full"
-                        style={{ backgroundColor: `${activeCategoryConfig.color}22` }}>
-                        <Text className="text-base">{activeCategoryConfig.icon}</Text>
+                      <View className="h-8 w-8 items-center justify-center rounded-full bg-secondary">
+                        <CategoryIconGlyph
+                          category={category}
+                          size={15}
+                          color={colors.foreground}
+                          strokeWidth={1.9}
+                        />
                       </View>
                       <Text className="text-sm font-semibold text-foreground">
                         {activeCategoryConfig.label}
@@ -537,12 +544,12 @@ export default function AddTransactionScreen() {
                       }}
                       className={`rounded-full border px-2.5 py-1 ${
                         isToday(date)
-                          ? 'border-chart-2 bg-chart-2/10'
+                          ? 'border-foreground bg-primary'
                           : 'border-border bg-background'
                       }`}>
                       <Text
                         className={`text-[11px] font-semibold ${
-                          isToday(date) ? 'text-chart-2' : 'text-muted-foreground'
+                          isToday(date) ? 'text-primary-foreground' : 'text-muted-foreground'
                         }`}>
                         Today
                       </Text>
@@ -554,12 +561,12 @@ export default function AddTransactionScreen() {
                       }}
                       className={`rounded-full border px-2.5 py-1 ${
                         isYesterday(date)
-                          ? 'border-chart-2 bg-chart-2/10'
+                          ? 'border-foreground bg-primary'
                           : 'border-border bg-background'
                       }`}>
                       <Text
                         className={`text-[11px] font-semibold ${
-                          isYesterday(date) ? 'text-chart-2' : 'text-muted-foreground'
+                          isYesterday(date) ? 'text-primary-foreground' : 'text-muted-foreground'
                         }`}>
                         Yesterday
                       </Text>
@@ -570,7 +577,7 @@ export default function AddTransactionScreen() {
                 <Pressable
                   onPress={() => setDatePickerOpen((v) => !v)}
                   className={`h-12 flex-row items-center justify-between rounded-2xl border bg-muted/40 px-4 ${
-                    datePickerOpen ? 'border-chart-2' : 'border-input'
+                    datePickerOpen ? 'border-foreground' : 'border-input'
                   }`}>
                   <View className="flex-row items-center gap-2.5">
                     <Calendar size={16} color={colors.mutedForeground} />
@@ -608,7 +615,7 @@ export default function AddTransactionScreen() {
                   render={({ field: { value, onChange, onBlur } }) => (
                     <View
                       className={`h-12 flex-row items-center gap-2.5 rounded-2xl border bg-muted/40 px-4 ${
-                        noteFocused ? 'border-chart-2' : 'border-input'
+                        noteFocused ? 'border-foreground' : 'border-input'
                       }`}>
                       <FileText size={16} color={colors.mutedForeground} />
                       <TextInput
@@ -666,7 +673,7 @@ export default function AddTransactionScreen() {
       {scanning && (
         <View className="absolute inset-0 items-center justify-center bg-black/50">
           <View className="items-center rounded-3xl border border-border bg-card px-7 py-6 shadow-lg">
-            <ActivityIndicator size="large" color={colors.chart2} />
+            <ActivityIndicator size="large" color={colors.foreground} />
             <Text className="mt-3 text-sm font-semibold text-foreground">
               Reading your receipt…
             </Text>
@@ -728,7 +735,7 @@ export default function AddTransactionScreen() {
               </Text>
             </View>
           ) : (
-            <View className="gap-2 pb-2">
+            <View className="flex-row flex-wrap justify-between gap-y-2.5 pb-2">
               {filteredCategories.map((c) => {
                 const active = c.key === category;
                 return (
@@ -739,25 +746,27 @@ export default function AddTransactionScreen() {
                       setCategorySearch('');
                       setCategoryPickerOpen(false);
                     }}
-                    className={`flex-row items-center justify-between rounded-2xl border px-4 py-3 ${
+                    className={`w-[48.5%] flex-row items-center gap-2.5 rounded-2xl border px-3 py-3 ${
                       active
-                        ? 'border-chart-2 bg-chart-2/10'
+                        ? 'border-foreground bg-secondary'
                         : 'border-border bg-card active:bg-accent'
                     }`}>
-                    <View className="flex-row items-center gap-3">
-                      <View
-                        className="h-9 w-9 items-center justify-center rounded-full"
-                        style={{ backgroundColor: `${c.color}22` }}>
-                        <Text className="text-base">{c.icon}</Text>
-                      </View>
-                      <Text
-                        className={`text-sm font-semibold ${
-                          active ? 'text-chart-2' : 'text-foreground'
-                        }`}>
-                        {c.label}
-                      </Text>
+                    <View
+                      className={`h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                        active ? 'bg-foreground' : 'bg-secondary'
+                      }`}>
+                      <CategoryIconGlyph
+                        category={c.key}
+                        size={16}
+                        color={active ? colors.background : colors.mutedForeground}
+                        strokeWidth={1.9}
+                      />
                     </View>
-                    {active ? <Check size={16} color={colors.chart2} strokeWidth={2.5} /> : null}
+                    <Text
+                      numberOfLines={1}
+                      className="flex-1 text-[13px] font-semibold text-foreground">
+                      {c.label}
+                    </Text>
                   </Pressable>
                 );
               })}

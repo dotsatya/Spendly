@@ -26,7 +26,7 @@ export default function SSOCallbackScreen() {
 
   return (
     <View className="flex-1 items-center justify-center bg-background px-6">
-      <ActivityIndicator size="large" color={colors.chart2} />
+      <ActivityIndicator size="large" color={colors.foreground} />
       <Text className="mt-4 text-sm font-medium text-muted-foreground">
         Completing sign in...
       </Text>

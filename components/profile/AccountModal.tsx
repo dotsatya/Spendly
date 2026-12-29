@@ -132,7 +132,7 @@ function AccountForm({
     }
   };
 
-  const borderClass = error ? 'border-destructive' : focused ? 'border-chart-2' : 'border-input';
+  const borderClass = error ? 'border-destructive' : focused ? 'border-foreground' : 'border-input';
 
   return (
     <>
@@ -159,12 +159,14 @@ function AccountForm({
               <Pressable
                 key={t}
                 onPress={() => setType(t)}
-                className={`rounded-full border px-4 py-2 ${
-                  active ? 'border-chart-2 bg-chart-2/15' : 'border-border bg-card active:bg-accent'
+                className={`h-9 items-center justify-center rounded-full border px-4 ${
+                  active
+                    ? 'border-foreground bg-primary'
+                    : 'border-border bg-card active:bg-accent'
                 }`}>
                 <Text
                   className={`text-xs font-semibold ${
-                    active ? 'text-chart-2' : 'text-foreground'
+                    active ? 'text-primary-foreground' : 'text-muted-foreground'
                   }`}>
                   {ACCOUNT_TYPE_LABEL[t]}
                 </Text>

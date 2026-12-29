@@ -13,11 +13,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth, useSignUp } from '@clerk/expo';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AuthDivider, GoogleSignInButton } from '@/components/GoogleSignInButton';
 import InputField from '@/components/ui/InputField';
-import { signUpSchema, SignUpFormValues, codeSchema, CodeFormValues } from '@/lib/schemas/auth';
+import {
+  signUpSchema,
+  SignUpFormValues,
+  codeSchema,
+  CodeFormValues,
+  formatClerkAuthError,
+} from '@/lib/schemas/auth';
 import { useThemeColors } from '@/lib/theme';
 
 export default function SignUpScreen() {
@@ -29,6 +35,7 @@ export default function SignUpScreen() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
+  const [authError, setAuthError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [verificationEmail, setVerificationEmail] = useState('');
 
@@ -61,9 +68,12 @@ export default function SignUpScreen() {
     },
   });
 
+  const passwordValue = useWatch({ control, name: 'password' });
+
   // SIGN UP HANDLER
   const onSignUpSubmit = async (data: SignUpFormValues) => {
     if (!isLoaded || isLoading) return;
+    setAuthError('');
 
     try {
       setIsLoading(true);
@@ -76,22 +86,21 @@ export default function SignUpScreen() {
       });
 
       if (error) {
-        Alert.alert('Sign up failed', error.message);
+        setAuthError(formatClerkAuthError(error, 'Unable to create account.'));
         return;
       }
 
       const { error: sendError } = await signUp.verifications.sendEmailCode();
 
       if (sendError) {
-        Alert.alert('Verification error', sendError.message);
+        setAuthError(formatClerkAuthError(sendError, 'Unable to send verification code.'));
         return;
       }
 
       setVerificationEmail(data.email);
       setIsVerifying(true);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Something went wrong during sign up.';
-      Alert.alert('Error', msg);
+      setAuthError(formatClerkAuthError(err, 'Something went wrong during sign up.'));
     } finally {
       setIsLoading(false);
     }
@@ -337,7 +346,20 @@ export default function SignUpScreen() {
                     )}
                   />
                 </InputField>
+
+                {/* PASSWORD GUIDANCE */}
+                <Text className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
+                  {passwordValue && passwordValue.length >= 8
+                    ? '✓ At least 8 characters (avoid common or leaked passwords)'
+                    : 'Use at least 8 characters (under 72 bytes). Mix letters, numbers & symbols.'}
+                </Text>
               </View>
+
+              {authError ? (
+                <View className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5">
+                  <Text className="text-xs leading-5 text-destructive">{authError}</Text>
+                </View>
+              ) : null}
 
               {/* CREATE ACCOUNT BUTTON */}
               <TouchableOpacity

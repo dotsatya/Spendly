@@ -33,8 +33,9 @@ export function TransactionsFilters({
     <View className="pb-2">
       {/* ===== Search ===== */}
       <View
-        className={`mx-5 h-12 flex-row items-center gap-2.5 rounded-2xl border bg-muted/40 px-4 ${
-          searchFocused ? 'border-chart-2' : 'border-input'
+        style={{ marginHorizontal: 20 }}
+        className={`h-12 flex-row items-center gap-2.5 rounded-2xl border bg-muted/40 px-4 ${
+          searchFocused ? 'border-foreground' : 'border-input'
         }`}>
         <Feather name="search" size={16} color={colors.mutedForeground} />
         <TextInput
@@ -97,7 +98,7 @@ export function TypeFilterBar<T extends string>({
           <Pressable
             key={filter}
             onPress={() => onFilterChange(filter)}
-            className={`flex-1 items-center rounded-xl py-2 ${active ? 'bg-primary' : ''}`}>
+            className={`flex-1 items-center rounded-xl py-2.5 ${active ? 'bg-primary' : ''}`}>
             <Text
               className={`text-xs font-semibold ${
                 active ? 'text-primary-foreground' : 'text-muted-foreground'
@@ -115,11 +116,13 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
   return (
     <Pressable
       onPress={onPress}
-      className={`rounded-full border px-4 py-2 ${
-        active ? 'border-chart-2 bg-chart-2/10' : 'border-border bg-card active:bg-accent'
+      className={`h-9 items-center justify-center rounded-full border px-4 ${
+        active ? 'border-foreground bg-primary' : 'border-border bg-card active:bg-accent'
       }`}>
       <Text
-        className={`text-xs font-semibold ${active ? 'text-chart-2' : 'text-muted-foreground'}`}>
+        className={`text-xs font-semibold ${
+          active ? 'text-primary-foreground' : 'text-muted-foreground'
+        }`}>
         {label}
       </Text>
     </Pressable>

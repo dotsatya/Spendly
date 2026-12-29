@@ -1,16 +1,13 @@
 import {
-  ActivityIndicator,
   Alert,
-  FlatList,
   Pressable,
   RefreshControl,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { FlatList } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-// import { TransactionRow } from '@/components/TransactionRow';
 import { useAccountsQuery } from '@/hooks/queries/useAccountsQuery';
 import { useTransactionsQuery } from '@/hooks/queries/useTransactionsQuery';
 import { Transaction, TransactionType } from '@/lib/services/transactions';
@@ -19,11 +16,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 
 import { useDeleteTransaction } from '@/hooks/mutation/useTransactionMutations';
-import { exportTransactionsToCsv } from '@/lib/utils/exportTransactions';
-import { TransactionRow } from '@/components/home/TransactionRow';
+import {
+  TransactionDateHeader,
+  TransactionRow,
+  groupTransactionsByDate,
+} from '@/components/home/TransactionRow';
 import { useThemeColors } from '@/lib/theme';
 import { formatPrice } from '@/lib/utils/utils';
 import { useUserStore } from '@/store/userStore';
+import { ExportTransactionsModal } from '@/components/transactions/ExportTransactionsModal';
 import { TransactionsFilters, TypeFilterBar } from '@/components/transactions/TransactionsFilters';
 import { DailyChartCard } from '@/components/transactions/DailyChartCard';
 
@@ -42,7 +43,7 @@ export default function TransactionsTab() {
   const activeAccountId = params.accountId || null;
 
   const [search, setSearch] = useState('');
-  const [exporting, setExporting] = useState(false);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
 
   const typeFilter: TransactionType | null =
     activeFilter === 'Income' ? 'INCOME' : activeFilter === 'Expense' ? 'EXPENSE' : null;
@@ -54,6 +55,7 @@ export default function TransactionsTab() {
     isError: transactionsError,
     refetch: refetchTransactions,
   } = useTransactionsQuery({ type: typeFilter, accountId: activeAccountId });
+  const { data: allTransactions = [] } = useTransactionsQuery();
   const { data: accounts = [], refetch: refetchAccounts } = useAccountsQuery();
   const { mutateAsync: removeTransaction } = useDeleteTransaction();
 
@@ -83,21 +85,19 @@ export default function TransactionsTab() {
     );
   }, [transactions, search]);
 
-  const handleExport = async () => {
-    if (exporting) return;
-    setExporting(true);
-    try {
-      const { count } = await exportTransactionsToCsv(transactions);
-      if (count === 0) {
-        Alert.alert('Nothing to export', 'No transactions in the export window.');
-      }
-    } catch (err) {
-      console.error('Export failed:', err);
-      Alert.alert('Error', "Couldn't export transactions.");
-    } finally {
-      setExporting(false);
-    }
-  };
+  const groupedEntries = useMemo(
+    () =>
+      groupTransactionsByDate(filteredTransactions).flatMap((group) => [
+        {
+          kind: 'header' as const,
+          id: `h-${group.key}`,
+          label: group.label,
+          totalAmount: group.totalAmount,
+        },
+        ...group.items.map((tx) => ({ kind: 'item' as const, id: tx.id, tx })),
+      ]),
+    [filteredTransactions]
+  );
 
   const handleDelete = (tx: Transaction) => {
     Alert.alert('Delete transaction', 'Are you sure you want to delete this transaction?', [
@@ -117,20 +117,25 @@ export default function TransactionsTab() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
-      {/* ===== Title + export ===== */}
-      <View className="flex-row items-center justify-between px-5 pb-3 pt-4">
+      {/* ===== Title + actions ===== */}
+      <View
+        className="flex-row items-center justify-between pb-3 pt-4"
+        style={{ paddingHorizontal: 20 }}>
         <Text className="text-2xl font-extrabold tracking-tight text-foreground">Transactions</Text>
 
-        <Pressable
-          onPress={handleExport}
-          disabled={exporting}
-          className="h-10 w-10 items-center justify-center rounded-full border border-border bg-card active:bg-accent">
-          {exporting ? (
-            <ActivityIndicator size="small" color={colors.mutedForeground} />
-          ) : (
+        <View className="flex-row items-center gap-2">
+          <Pressable
+            onPress={() => router.push('/(root)/(tabs)/add-transaction')}
+            className="h-10 w-10 items-center justify-center rounded-full border border-border bg-card active:bg-accent">
+            <Feather name="plus" size={17} color={colors.foreground} />
+          </Pressable>
+
+          <Pressable
+            onPress={() => setExportModalOpen(true)}
+            className="h-10 w-10 items-center justify-center rounded-full border border-border bg-card active:bg-accent">
             <Feather name="download" size={16} color={colors.foreground} />
-          )}
-        </Pressable>
+          </Pressable>
+        </View>
       </View>
 
       <TransactionsFilters
@@ -201,23 +206,32 @@ export default function TransactionsTab() {
         </View>
       ) : (
         <FlatList
-          data={filteredTransactions}
-          keyExtractor={(item) => item.id}
+          data={groupedEntries}
+          keyExtractor={(entry) => entry.id}
           keyboardShouldPersistTaps="handled"
-          renderItem={({ item }) => (
-            <TransactionRow tx={item} onDelete={() => handleDelete(item)} />
-          )}
+          removeClippedSubviews
+          initialNumToRender={14}
+          maxToRenderPerBatch={10}
+          windowSize={7}
+          renderItem={({ item: entry }) =>
+            entry.kind === 'header' ? (
+              <TransactionDateHeader label={entry.label} totalAmount={entry.totalAmount} />
+            ) : (
+              <TransactionRow tx={entry.tx} onDelete={() => handleDelete(entry.tx)} />
+            )
+          }
           contentContainerStyle={{
             paddingHorizontal: 20,
             paddingTop: 8,
-            paddingBottom: 80,
+            paddingBottom: 28,
           }}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={loadData}
-              tintColor={colors.chart2}
-              colors={[colors.chart2]}
+              tintColor={colors.foreground}
+              colors={[colors.foreground]}
+              progressBackgroundColor={colors.popover}
             />
           }
           ListHeaderComponent={
@@ -283,14 +297,14 @@ export default function TransactionsTab() {
         />
       )}
 
-      {/* ===== Add button ===== */}
-      <TouchableOpacity
-        onPress={() => router.push('/(root)/(tabs)/add-transaction')}
-        className="absolute right-5 h-14 w-14 items-center justify-center rounded-full bg-primary shadow-lg"
-        style={{ bottom: 16 }}
-        activeOpacity={0.85}>
-        <Feather name="plus" size={24} color={colors.primaryForeground} />
-      </TouchableOpacity>
+      <ExportTransactionsModal
+        visible={exportModalOpen}
+        onClose={() => setExportModalOpen(false)}
+        transactions={allTransactions}
+        accounts={accounts}
+        initialAccountId={activeAccountId}
+        initialType={activeFilter}
+      />
     </SafeAreaView>
   );
 }

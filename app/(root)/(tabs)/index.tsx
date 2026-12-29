@@ -28,7 +28,11 @@ import { getCategoryConfig } from '@/constants/categories';
 import { RefreshControl, ScrollView } from 'react-native-gesture-handler';
 import { formatPrice, getGreeting } from '@/lib/utils/utils';
 import { PieChart } from 'react-native-gifted-charts';
-import { TransactionRow } from '@/components/home/TransactionRow';
+import {
+  TransactionDateHeader,
+  TransactionRow,
+  groupTransactionsByDate,
+} from '@/components/home/TransactionRow';
 import { BudgetModal } from '@/components/home/BudgetModal';
 import SectionHeader from '@/components/SectionHeader';
 import {
@@ -205,9 +209,7 @@ export default function HomeTab() {
   }, [monthTransactions]);
 
   const budgetNeedsMonthReview =
-    hasBudget &&
-    !!budget?.updated_at &&
-    !isSameMonth(new Date(budget.updated_at), now);
+    hasBudget && !!budget?.updated_at && !isSameMonth(new Date(budget.updated_at), now);
 
   const budgetTip: { text: string; tone: 'info' | 'warn' | 'over' } | null = useMemo(() => {
     if (!hasBudget) return null;
@@ -292,10 +294,20 @@ export default function HomeTab() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 24 }}
-        refreshControl={<RefreshControl refreshing={refetching} onRefresh={onRefresh} />}>
+        refreshControl={
+          <RefreshControl
+            refreshing={refetching}
+            onRefresh={onRefresh}
+            tintColor={colors.foreground}
+            colors={[colors.foreground]}
+            progressBackgroundColor={colors.popover}
+          />
+        }>
         {/* ===== HEADER ===== */}
 
-        <View className="overflow-hidden rounded-b-3xl bg-foreground px-5">
+        <View
+          className="overflow-hidden rounded-b-3xl bg-foreground"
+          style={{ paddingHorizontal: 20 }}>
           {/* Header */}
           <View className="flex-row items-center justify-between  pb-5 pt-4">
             {/* App Logo */}
@@ -393,13 +405,13 @@ export default function HomeTab() {
 
         {/* ===== BODY ===== */}
 
-        <View className="mt-6 gap-6 px-5">
+        <View className="mt-6 gap-6" style={{ paddingHorizontal: 20 }}>
           {/* ===== AI ASSISTANT (slim row) ===== */}
           <Pressable
             onPress={() => router.push('/(root)/(tabs)/assistant')}
             className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4 active:bg-accent">
-            <View className="h-10 w-10 items-center justify-center rounded-full bg-chart-2/10">
-              <Sparkles size={18} color={colors.chart2} />
+            <View className="h-10 w-10 items-center justify-center rounded-full bg-secondary">
+              <Sparkles size={18} color={colors.foreground} />
             </View>
             <View className="flex-1">
               <Text className="text-[15px] font-semibold tracking-tight text-foreground">
@@ -419,9 +431,9 @@ export default function HomeTab() {
               right={
                 <Pressable
                   onPress={() => setBudgetModalOpen(true)}
-                  className="flex-row items-center gap-1.5 rounded-full bg-chart-2/10 px-3 py-1 active:bg-chart-2/20">
-                  <Pencil size={13} color={colors.chart2} strokeWidth={2.4} />
-                  <Text className="text-sm font-semibold text-chart-2">Edit</Text>
+                  className="flex-row items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 active:opacity-80">
+                  <Pencil size={12} color={colors.foreground} strokeWidth={2.2} />
+                  <Text className="text-xs font-semibold text-foreground">Edit</Text>
                 </Pressable>
               }
             />
@@ -512,8 +524,8 @@ export default function HomeTab() {
                 <Pressable
                   onPress={() => setBudgetModalOpen(true)}
                   className="flex-row items-center gap-3 rounded-2xl border border-dashed border-border p-4 active:bg-accent">
-                  <View className="h-10 w-10 items-center justify-center rounded-full bg-chart-2/10">
-                    <Target size={18} color={colors.chart2} />
+                  <View className="h-10 w-10 items-center justify-center rounded-full bg-secondary">
+                    <Target size={18} color={colors.foreground} />
                   </View>
                   <View className="flex-1">
                     <Text className="text-sm font-semibold text-foreground">
@@ -611,7 +623,7 @@ export default function HomeTab() {
               title="Recent transactions"
               right={
                 <Pressable onPress={() => router.push('/(root)/(tabs)/transactions')} hitSlop={10}>
-                  <Text className="text-sm font-semibold text-chart-2">See all</Text>
+                  <Text className="text-xs font-semibold text-foreground">See all</Text>
                 </Pressable>
               }
             />
@@ -651,8 +663,13 @@ export default function HomeTab() {
               </View>
             ) : (
               <View>
-                {recentTransactions.map((tx) => (
-                  <TransactionRow key={tx.id} tx={tx} />
+                {groupTransactionsByDate(recentTransactions).map((group) => (
+                  <View key={group.key}>
+                    <TransactionDateHeader label={group.label} totalAmount={group.totalAmount} />
+                    {group.items.map((tx) => (
+                      <TransactionRow key={tx.id} tx={tx} />
+                    ))}
+                  </View>
                 ))}
               </View>
             )}

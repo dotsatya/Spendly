@@ -179,9 +179,9 @@ export function useNavColors() {
   return {
     background: t.card,
     border: t.border,
-    active: t.chart2,
+    active: t.foreground,
     inactive: t.mutedForeground,
-    indicator: withAlpha(t.chart2, isDark ? 0.2 : 0.12),
-    ripple: withAlpha(t.chart2, isDark ? 0.2 : 0.15),
+    indicator: withAlpha(t.foreground, isDark ? 0.14 : 0.08),
+    ripple: withAlpha(t.foreground, isDark ? 0.16 : 0.1),
   };
 }

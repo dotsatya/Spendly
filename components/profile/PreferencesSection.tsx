@@ -106,8 +106,8 @@ export default function PreferencesSection() {
               onValueChange={(value) => {
                 void handleToggleBiometricLock(value);
               }}
-              trackColor={{ false: colors.muted, true: colors.chart2 }}
-              thumbColor="#FFFFFF"
+              trackColor={{ false: colors.muted, true: colors.primary }}
+              thumbColor={biometricLockEnabled ? colors.primaryForeground : '#FFFFFF'}
             />
           }
         />
@@ -116,7 +116,7 @@ export default function PreferencesSection() {
         <View className="p-4">
           <View className="mb-3 flex-row items-center justify-between">
             <View className="flex-row items-center">
-              <View className="mr-3 h-8 w-8 items-center justify-center rounded-full border border-border bg-background">
+              <View className="mr-3 h-9 w-9 items-center justify-center rounded-full bg-secondary">
                 <Ionicons
                   name={
                     themePreference === 'system'
@@ -126,7 +126,7 @@ export default function PreferencesSection() {
                         : 'sunny-outline'
                   }
                   size={16}
-                  color={colors.foreground}
+                  color={colors.mutedForeground}
                 />
               </View>
               <View>

@@ -28,7 +28,7 @@ export default function ThemeToggle({ className = '' }: ThemeToggleProps) {
 
   return (
     // Track: gray rounded box that holds the options
-    <View className={`flex-row items-center rounded-xl bg-muted p-1 ${className}`}>
+    <View className={`flex-row items-center rounded-2xl bg-secondary p-1 ${className}`}>
       {THEME_OPTIONS.map((option) => {
         const isSelected = themePreference === option.key;
 
@@ -41,17 +41,17 @@ export default function ThemeToggle({ className = '' }: ThemeToggleProps) {
             accessibilityRole="button"
             accessibilityLabel={`${option.label} theme`}
             accessibilityState={{ selected: isSelected }}
-            className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-lg border px-2 py-2.5 active:opacity-70 ${
-              isSelected ? 'border-border bg-card' : 'border-transparent'
+            className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 active:opacity-80 ${
+              isSelected ? 'bg-primary' : ''
             }`}>
             <Ionicons
               name={isSelected ? option.activeIcon : option.icon}
-              size={16}
-              color={isSelected ? colors.chart2 : colors.mutedForeground}
+              size={15}
+              color={isSelected ? colors.primaryForeground : colors.mutedForeground}
             />
             <Text
               className={`text-xs font-semibold ${
-                isSelected ? 'text-foreground' : 'text-muted-foreground'
+                isSelected ? 'text-primary-foreground' : 'text-muted-foreground'
               }`}>
               {option.label}
             </Text>
