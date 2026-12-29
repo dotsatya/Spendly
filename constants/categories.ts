@@ -1,29 +1,3 @@
-import React from 'react';
-import {
-  BookOpen,
-  Briefcase,
-  Building2,
-  Car,
-  Film,
-  Gift,
-  HeartPulse,
-  Home,
-  Landmark,
-  Laptop,
-  LayoutGrid,
-  Lightbulb,
-  type LucideIcon,
-  Plane,
-  Shield,
-  ShoppingBag,
-  ShoppingCart,
-  Smartphone,
-  Sparkles,
-  TrendingUp,
-  Utensils,
-  Wallet,
-} from 'lucide-react-native';
-
 export const CATEGORIES = {
   // ── EXPENSE (15) ──────────────────────────────────────────
   food: {
@@ -170,49 +144,6 @@ export const INCOME_CATEGORIES = Object.entries(CATEGORIES)
 
 // single lookup by key - use this everywhere instead of CATEGORIES[key]
 export const getCategoryConfig = (key: CategoryKey) => CATEGORIES[key];
-
-const CATEGORY_ICON_MAP: Record<CategoryKey, LucideIcon> = {
-  food: Utensils,
-  groceries: ShoppingCart,
-  transport: Car,
-  shopping: ShoppingBag,
-  entertainment: Film,
-  health: HeartPulse,
-  utilities: Lightbulb,
-  rent: Home,
-  education: BookOpen,
-  travel: Plane,
-  insurance: Shield,
-  subscriptions: Smartphone,
-  emi: Landmark,
-  personal_care: Sparkles,
-  other: LayoutGrid,
-  salary: Briefcase,
-  freelance: Laptop,
-  business: Building2,
-  investment: TrendingUp,
-  gift: Gift,
-  other_income: Wallet,
-};
-
-export const getCategoryIcon = (key: CategoryKey): LucideIcon =>
-  CATEGORY_ICON_MAP[key] ?? LayoutGrid;
-
-/** Renders the monochrome vector icon for a category without dynamic component lookup in JSX. */
-export function CategoryIconGlyph({
-  category,
-  size = 18,
-  color,
-  strokeWidth = 1.9,
-}: {
-  category: CategoryKey;
-  size?: number;
-  color?: string;
-  strokeWidth?: number;
-}) {
-  const IconComponent = CATEGORY_ICON_MAP[category] ?? LayoutGrid;
-  return React.createElement(IconComponent, { size, color, strokeWidth });
-}
 
 // used in Gemini prompts - gives the model the full list of valid keys
 export const CATEGORY_KEYS_EXPENSE = EXPENSE_CATEGORIES.map((c) => c.key);

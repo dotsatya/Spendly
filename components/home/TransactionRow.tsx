@@ -1,5 +1,6 @@
 import React from 'react';
-import { CategoryIconGlyph, getCategoryConfig } from '@/constants/categories';
+import { CategoryIconGlyph } from '@/components/CategoryIconGlyph';
+import { getCategoryConfig } from '@/constants/categories';
 import { Transaction } from '@/lib/services/transactions';
 import { useThemeColors } from '@/lib/theme';
 import { formatPrice } from '@/lib/utils/utils';

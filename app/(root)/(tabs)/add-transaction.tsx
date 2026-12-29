@@ -4,8 +4,8 @@ import { PillGroup } from '@/components/add-transaction/PillGroup';
 import { ReceiptScannerModal } from '@/components/add-transaction/ReceiptScannerModal';
 import { VoiceRecorderModal } from '@/components/add-transaction/VoiceRecorderModal';
 import { FormSheetModal } from '@/components/FormSheetModal';
+import { CategoryIconGlyph } from '@/components/CategoryIconGlyph';
 import {
-  CategoryIconGlyph,
   CategoryKey,
   EXPENSE_CATEGORIES,
   getCategoryConfig,
