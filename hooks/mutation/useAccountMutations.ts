@@ -6,6 +6,7 @@ import {
   setDefaultAccount,
   updateAccount,
 } from "@/lib/services/accounts";
+import { notifyActivityEmail } from "@/lib/services/notifications";
 import { useUser } from "@clerk/expo";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -53,10 +54,15 @@ export function useDeleteAccount() {
       accountId: string;
       force?: boolean;
     }) => deleteAccount(supabase, accountId, { force }),
-    onSuccess: (result) => {
+    onSuccess: (result, variables) => {
       if (!result.deleted) return;
       queryClient.invalidateQueries({ queryKey: ["accounts"] });
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      void notifyActivityEmail(supabase, {
+        event: "account_deleted",
+        accountId: variables.accountId,
+        transactionCount: result.transactionCount,
+      });
     },
   });
 }

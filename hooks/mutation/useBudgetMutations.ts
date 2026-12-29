@@ -1,5 +1,6 @@
 import { useSupabase } from "@/hooks/useSupabase";
 import { upsertBudget } from "@/lib/services/budgets";
+import { notifyActivityEmail } from "@/lib/services/notifications";
 import { useUser } from "@clerk/expo";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -10,8 +11,12 @@ export function useUpsertBudget() {
 
   return useMutation({
     mutationFn: (amount: number) => upsertBudget(supabase, user!.id, amount),
-    onSuccess: () => {
+    onSuccess: (_result, amount) => {
       queryClient.invalidateQueries({ queryKey: ["budget"] });
+      void notifyActivityEmail(supabase, {
+        event: "budget_updated",
+        amount,
+      });
     },
   });
 }

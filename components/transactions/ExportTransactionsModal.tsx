@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Text, ToastAndroid } from 'react-native';
 import { startOfDay, subDays } from 'date-fns';
 import { Calendar } from 'lucide-react-native';
 import { FormField, FormSheetModal, SheetButton } from '@/components/FormSheetModal';
@@ -89,19 +89,25 @@ export function ExportTransactionsModal({
     }
     setExporting(true);
     try {
+      const walletLabel = accountId
+        ? (accounts.find((a) => a.id === accountId)?.name ?? 'Wallet')
+        : 'All wallets';
+      const timingLabel =
+        timing === 'custom'
+          ? getTimeRangeLabel(customPeriod)
+          : (TIMING_OPTIONS.find((t) => t.key === timing)?.label ?? '');
+      const summary = `${timingLabel} · ${typeFilter} · ${walletLabel}`;
+
       if (exportFormat === 'PDF') {
-        const walletLabel = accountId
-          ? (accounts.find((a) => a.id === accountId)?.name ?? 'Wallet')
-          : 'All wallets';
-        const timingLabel =
-          timing === 'custom'
-            ? getTimeRangeLabel(customPeriod)
-            : (TIMING_OPTIONS.find((t) => t.key === timing)?.label ?? '');
-        await exportTransactionsToPdf(matchingTransactions, {
-          subtitle: `${timingLabel} · ${typeFilter} · ${walletLabel}`,
-        });
+        await exportTransactionsToPdf(matchingTransactions, { subtitle: summary });
       } else {
         await exportTransactionsToCsv(matchingTransactions, { applyDefaultWindow: false });
+      }
+      const note = `${exportFormat} ready (${matchingTransactions.length} ${matchingTransactions.length === 1 ? 'item' : 'items'})`;
+      if (Platform.OS === 'android') {
+        ToastAndroid.show(note, ToastAndroid.SHORT);
+      } else {
+        Alert.alert('Export complete', note);
       }
       onClose();
     } catch (err) {
