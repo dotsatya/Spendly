@@ -43,7 +43,8 @@
         {
           "faceIDPermission": "Allow Spendly to unlock with Face ID."
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
