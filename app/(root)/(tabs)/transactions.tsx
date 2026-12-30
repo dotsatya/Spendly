@@ -3,6 +3,7 @@ import {
   Pressable,
   RefreshControl,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { FlatList } from 'react-native-gesture-handler';
@@ -117,25 +118,17 @@ export default function TransactionsTab() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
-      {/* ===== Title + actions ===== */}
+      {/* ===== Title + export ===== */}
       <View
         className="flex-row items-center justify-between pb-3 pt-4"
         style={{ paddingHorizontal: 20 }}>
         <Text className="text-2xl font-extrabold tracking-tight text-foreground">Transactions</Text>
 
-        <View className="flex-row items-center gap-2">
-          <Pressable
-            onPress={() => router.push('/(root)/(tabs)/add-transaction')}
-            className="h-10 w-10 items-center justify-center rounded-full border border-border bg-card active:bg-accent">
-            <Feather name="plus" size={17} color={colors.foreground} />
-          </Pressable>
-
-          <Pressable
-            onPress={() => setExportModalOpen(true)}
-            className="h-10 w-10 items-center justify-center rounded-full border border-border bg-card active:bg-accent">
-            <Feather name="download" size={16} color={colors.foreground} />
-          </Pressable>
-        </View>
+        <Pressable
+          onPress={() => setExportModalOpen(true)}
+          className="h-10 w-10 items-center justify-center rounded-full border border-border bg-card active:bg-accent">
+          <Feather name="download" size={16} color={colors.foreground} />
+        </Pressable>
       </View>
 
       <TransactionsFilters
@@ -223,7 +216,7 @@ export default function TransactionsTab() {
           contentContainerStyle={{
             paddingHorizontal: 20,
             paddingTop: 8,
-            paddingBottom: 28,
+            paddingBottom: 88,
           }}
           refreshControl={
             <RefreshControl
@@ -296,6 +289,15 @@ export default function TransactionsTab() {
           }
         />
       )}
+
+      {/* ===== Add FAB ===== */}
+      <TouchableOpacity
+        onPress={() => router.push('/(root)/(tabs)/add-transaction')}
+        className="h-14 w-14 items-center justify-center rounded-full bg-primary shadow-lg"
+        style={{ position: 'absolute', bottom: 16, right: 20, zIndex: 20 }}
+        activeOpacity={0.85}>
+        <Feather name="plus" size={24} color={colors.primaryForeground} />
+      </TouchableOpacity>
 
       <ExportTransactionsModal
         visible={exportModalOpen}
