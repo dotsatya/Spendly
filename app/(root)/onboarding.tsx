@@ -20,6 +20,8 @@ import { ArrowRight, Sparkles, Wallet } from 'lucide-react-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 
+import { GlassSurface } from '@/components/ui/GlassSurface';
+import { RADIUS, SPACE } from '@/constants/designTokens';
 import { useThemeColors } from '@/lib/theme';
 import { useSupabase } from '@/hooks/useSupabase';
 import { useUserStore } from '@/store/userStore';
@@ -320,53 +322,55 @@ export default function Onboarding() {
 
             {/* STEP 2: STARTING CASH WALLET */}
 
-            <View className="mb-6 rounded-2xl border border-border bg-card p-4">
-              <View className="mb-1 flex-row items-center gap-2">
-                <Wallet size={18} color={colors.chart2} />
+            <GlassSurface tier="elevated" radius={RADIUS.md} style={{ marginBottom: SPACE.md }}>
+              <View style={{ padding: SPACE.sm }}>
+                <View className="mb-1 flex-row items-center gap-2">
+                  <Wallet size={18} color={colors.foreground} />
 
-                <Text className="text-lg font-bold text-card-foreground">
-                  Starting Cash Balance
+                  <Text className="text-lg font-bold text-card-foreground">
+                    Starting Cash Balance
+                  </Text>
+                </View>
+
+                <Text className="mb-3.5 text-xs text-muted-foreground">
+                  Enter your physical cash in hand right now (optional, defaults to{' '}
+                  {activeCurrency.symbol}0).
                 </Text>
+
+                <View className="h-14 flex-row items-center rounded-xl border border-input bg-background px-4">
+                  <Text className="mr-2 text-lg font-extrabold text-chart-2">
+                    {activeCurrency.symbol}
+                  </Text>
+
+                  {/* React Hook Form Controller */}
+
+                  <Controller
+                    control={control}
+                    name="startingBalance"
+                    render={({ field: { value, onChange, onBlur } }) => (
+                      <TextInput
+                        value={value}
+                        onChangeText={onChange}
+                        onBlur={onBlur}
+                        keyboardType="numeric"
+                        placeholder="0.00"
+                        placeholderTextColor={colors.mutedForeground}
+                        returnKeyType="done"
+                        className="flex-1 text-base font-semibold text-foreground"
+                      />
+                    )}
+                  />
+                </View>
+
+                {/* Zod Validation Error */}
+
+                {formErrors.startingBalance?.message && (
+                  <Text className="mt-2 text-xs text-destructive">
+                    {formErrors.startingBalance.message}
+                  </Text>
+                )}
               </View>
-
-              <Text className="mb-3.5 text-xs text-muted-foreground">
-                Enter your physical cash in hand right now (optional, defaults to{' '}
-                {activeCurrency.symbol}0).
-              </Text>
-
-              <View className="h-14 flex-row items-center rounded-xl border border-input bg-background px-4">
-                <Text className="mr-2 text-lg font-extrabold text-chart-2">
-                  {activeCurrency.symbol}
-                </Text>
-
-                {/* React Hook Form Controller */}
-
-                <Controller
-                  control={control}
-                  name="startingBalance"
-                  render={({ field: { value, onChange, onBlur } }) => (
-                    <TextInput
-                      value={value}
-                      onChangeText={onChange}
-                      onBlur={onBlur}
-                      keyboardType="numeric"
-                      placeholder="0.00"
-                      placeholderTextColor={colors.mutedForeground}
-                      returnKeyType="done"
-                      className="flex-1 text-base font-semibold text-foreground"
-                    />
-                  )}
-                />
-              </View>
-
-              {/* Zod Validation Error */}
-
-              {formErrors.startingBalance?.message && (
-                <Text className="mt-2 text-xs text-destructive">
-                  {formErrors.startingBalance.message}
-                </Text>
-              )}
-            </View>
+            </GlassSurface>
 
             {/* QUICK INFO CALLOUT */}
 
@@ -375,7 +379,7 @@ export default function Onboarding() {
                 <Ionicons
                   name="shield-checkmark-outline"
                   size={20}
-                  color={colors.chart2}
+                  color={colors.foreground}
                   style={{ marginTop: 2 }}
                 />
 

@@ -1,9 +1,22 @@
 import { Text, View } from 'react-native';
+import { SPACE, TYPE_SCALE } from '@/constants/designTokens';
 
 export default function SectionHeader({ title, right }: { title: string; right?: React.ReactNode }) {
   return (
-    <View className="mb-2.5 flex-row items-center justify-between px-1">
-      <Text className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+    <View
+      style={{
+        marginBottom: SPACE.xs,
+        paddingHorizontal: SPACE.tight,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+      }}>
+      <Text
+        style={[
+          TYPE_SCALE.caption,
+          { textTransform: 'uppercase', letterSpacing: 1.2 },
+        ]}
+        className="text-muted-foreground">
         {title}
       </Text>
       {right}

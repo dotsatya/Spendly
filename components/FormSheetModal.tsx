@@ -8,12 +8,14 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BlurView } from 'expo-blur';
 import { X } from 'lucide-react-native';
-import { useThemeColors } from '@/lib/theme';
+import { CONTROL_HEIGHT, GLASS_SURFACE, RADIUS, SPACE, TYPE_SCALE } from '@/constants/designTokens';
+import { useAppTheme, useThemeColors } from '@/lib/theme';
 
 /**
- * Reusable bottom sheet for any form (budget, account, category, etc).
- * Put FormField(s) and a SheetButton inside as children.
+ * Reusable overlay glass sheet for forms and confirmations.
+ * Uses 8pt grid spacing, 4-size type scale, backdrop blur, and top-edge specular highlight.
  */
 export function FormSheetModal({
   visible,
@@ -29,7 +31,9 @@ export function FormSheetModal({
   children: React.ReactNode;
 }) {
   const colors = useThemeColors();
+  const { isDark } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const overlaySpec = isDark ? GLASS_SURFACE.dark.overlay : GLASS_SURFACE.light.overlay;
 
   return (
     <Modal
@@ -38,44 +42,85 @@ export function FormSheetModal({
       transparent
       statusBarTranslucent
       onRequestClose={onClose}>
-      {/* 'padding' on both platforms: on Android a transparent Modal does not resize by itself */}
       <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
-        {/* Tap outside to close */}
         <Pressable
           onPress={onClose}
-          className="absolute bottom-0 left-0 right-0 top-0 bg-black/50"
+          className="absolute bottom-0 left-0 right-0 top-0 bg-black/55"
         />
 
         <View
-          className="rounded-t-3xl border-t border-border bg-background px-5 pt-3"
-          style={{ paddingBottom: insets.bottom + 20 }}>
-          {/* Grab handle */}
-          <View className="mb-4 h-1 w-10 self-center rounded-full bg-muted-foreground/30" />
+          style={{
+            borderTopLeftRadius: RADIUS.lg,
+            borderTopRightRadius: RADIUS.lg,
+            borderTopWidth: 1,
+            borderLeftWidth: 1,
+            borderRightWidth: 1,
+            borderColor: overlaySpec.border,
+            borderTopColor: overlaySpec.specularTop,
+            backgroundColor: isDark ? 'rgba(14, 14, 16, 0.97)' : 'rgba(255, 255, 255, 0.98)',
+            overflow: 'hidden',
+          }}>
+          <BlurView
+            intensity={isDark ? 45 : 30}
+            tint={isDark ? 'dark' : 'light'}
+            style={{
+              paddingHorizontal: SPACE.sm,
+              paddingTop: SPACE.xs,
+              paddingBottom: Math.max(insets.bottom, SPACE.sm) + SPACE.xs,
+            }}>
+            {/* Grab handle */}
+            <View
+              style={{
+                width: CONTROL_HEIGHT.compact,
+                height: SPACE.tight,
+                borderRadius: RADIUS.full,
+                marginBottom: SPACE.sm,
+                alignSelf: 'center',
+              }}
+              className="bg-muted-foreground/30"
+            />
 
-          {/* Header */}
-          <View className="flex-row items-start justify-between">
-            <View className="flex-1 pr-3">
-              <Text className="text-lg font-bold text-foreground">{title}</Text>
-              {subtitle ? (
-                <Text className="mt-0.5 text-xs leading-5 text-muted-foreground">{subtitle}</Text>
-              ) : null}
+            {/* Header */}
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+              }}>
+              <View style={{ flex: 1, paddingRight: SPACE.xs }}>
+                <Text style={TYPE_SCALE.title} className="text-foreground">
+                  {title}
+                </Text>
+                {subtitle ? (
+                  <Text
+                    style={[TYPE_SCALE.caption, { marginTop: SPACE.tight }]}
+                    className="text-muted-foreground">
+                    {subtitle}
+                  </Text>
+                ) : null}
+              </View>
+              <Pressable
+                onPress={onClose}
+                hitSlop={8}
+                style={{
+                  width: CONTROL_HEIGHT.compact,
+                  height: CONTROL_HEIGHT.compact,
+                  borderRadius: RADIUS.full,
+                }}
+                className="items-center justify-center bg-secondary active:bg-accent">
+                <X size={16} color={colors.foreground} strokeWidth={2.2} />
+              </Pressable>
             </View>
-            <Pressable
-              onPress={onClose}
-              hitSlop={8}
-              className="h-9 w-9 items-center justify-center rounded-full bg-secondary active:bg-accent">
-              <X size={16} color={colors.foreground} strokeWidth={2.4} />
-            </Pressable>
-          </View>
 
-          <View className="mt-5">{children}</View>
+            <View style={{ marginTop: SPACE.sm }}>{children}</View>
+          </BlurView>
         </View>
       </KeyboardAvoidingView>
     </Modal>
   );
 }
 
-/** Label + content + optional hint/error. Use for every input inside the sheet. */
+/** Label + content + optional hint/error. */
 export function FormField({
   label,
   hint,
@@ -88,13 +133,26 @@ export function FormField({
   children: React.ReactNode;
 }) {
   return (
-    <View className="mb-5">
-      <Text className="mb-2 text-sm font-semibold text-foreground">{label}</Text>
+    <View style={{ marginBottom: SPACE.sm }}>
+      <Text
+        style={[
+          TYPE_SCALE.caption,
+          { marginBottom: SPACE.xs, textTransform: 'uppercase', letterSpacing: 1 },
+        ]}
+        className="text-muted-foreground">
+        {label}
+      </Text>
       {children}
       {error ? (
-        <Text className="mt-1.5 text-xs text-destructive">{error}</Text>
+        <Text style={[TYPE_SCALE.caption, { marginTop: SPACE.tight }]} className="text-destructive">
+          {error}
+        </Text>
       ) : hint ? (
-        <Text className="mt-1.5 text-xs text-muted-foreground">{hint}</Text>
+        <Text
+          style={[TYPE_SCALE.caption, { marginTop: SPACE.tight }]}
+          className="text-muted-foreground">
+          {hint}
+        </Text>
       ) : null}
     </View>
   );
@@ -119,13 +177,19 @@ export function SheetButton({
     <Pressable
       onPress={onPress}
       disabled={off}
-      className={`h-14 items-center justify-center rounded-2xl bg-primary active:opacity-90 ${
+      style={{
+        height: CONTROL_HEIGHT.cta,
+        borderRadius: RADIUS.md,
+      }}
+      className={`items-center justify-center bg-primary active:opacity-90 ${
         off ? 'opacity-60' : ''
       }`}>
       {loading ? (
         <ActivityIndicator color={colors.primaryForeground} />
       ) : (
-        <Text className="text-base font-bold text-primary-foreground">{label}</Text>
+        <Text style={[TYPE_SCALE.body, { fontWeight: '700' }]} className="text-primary-foreground">
+          {label}
+        </Text>
       )}
     </Pressable>
   );

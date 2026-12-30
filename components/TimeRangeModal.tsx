@@ -4,6 +4,8 @@ import { format, isSameDay, isSameMonth } from 'date-fns';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { CalendarPicker } from '@/components/add-transaction/CalendarPicker';
 import { FormSheetModal } from '@/components/FormSheetModal';
+import { GlassSurface } from '@/components/ui/GlassSurface';
+import { RADIUS } from '@/constants/designTokens';
 import { useThemeColors } from '@/lib/theme';
 
 export const getDefaultMonthPeriod = () => format(new Date(), 'yyyy-MM');
@@ -75,7 +77,7 @@ export function TimeRangeModal({
       <View className="mb-4 flex-row rounded-2xl bg-secondary p-1">
         <Pressable
           onPress={() => setPickerTab('month')}
-          className={`flex-1 items-center rounded-xl py-2 ${
+          className={`flex-1 items-center rounded-xl py-2.5 ${
             pickerTab === 'month' ? 'bg-primary' : ''
           }`}>
           <Text
@@ -87,7 +89,7 @@ export function TimeRangeModal({
         </Pressable>
         <Pressable
           onPress={() => setPickerTab('day')}
-          className={`flex-1 items-center rounded-xl py-2 ${
+          className={`flex-1 items-center rounded-xl py-2.5 ${
             pickerTab === 'day' ? 'bg-primary' : ''
           }`}>
           <Text
@@ -109,86 +111,92 @@ export function TimeRangeModal({
             }}
             className={`flex-row items-center justify-between rounded-2xl border px-4 py-3.5 ${
               isAllTime
-                ? 'border-chart-2 bg-chart-2/10'
+                ? 'border-foreground/30 bg-primary'
                 : 'border-border bg-card active:bg-accent'
             }`}>
             <Text
               className={`text-sm font-semibold ${
-                isAllTime ? 'text-chart-2' : 'text-foreground'
+                isAllTime ? 'text-primary-foreground' : 'text-foreground'
               }`}>
               All time
             </Text>
-            {isAllTime ? <Check size={16} color={colors.chart2} strokeWidth={2.5} /> : null}
+            {isAllTime ? (
+              <Check size={16} color={colors.primaryForeground} strokeWidth={2.5} />
+            ) : null}
           </Pressable>
 
           {/* Year selector + 12-month grid */}
-          <View className="rounded-2xl border border-border bg-card p-3">
-            <View className="mb-3 flex-row items-center justify-between px-1">
-              <Pressable
-                onPress={() => setPickerYear((y) => y - 1)}
-                hitSlop={8}
-                className="h-8 w-8 items-center justify-center rounded-full bg-secondary active:opacity-80">
-                <ChevronLeft size={16} color={colors.foreground} />
-              </Pressable>
-              <Text className="text-sm font-bold text-foreground">{pickerYear}</Text>
-              <Pressable
-                onPress={() => setPickerYear((y) => Math.min(y + 1, new Date().getFullYear()))}
-                disabled={pickerYear >= new Date().getFullYear()}
-                hitSlop={8}
-                className={`h-8 w-8 items-center justify-center rounded-full bg-secondary active:opacity-80 ${
-                  pickerYear >= new Date().getFullYear() ? 'opacity-35' : ''
-                }`}>
-                <ChevronRight size={16} color={colors.foreground} />
-              </Pressable>
-            </View>
+          <GlassSurface tier="elevated" radius={RADIUS.md}>
+            <View className="p-3">
+              <View className="mb-3 flex-row items-center justify-between px-1">
+                <Pressable
+                  onPress={() => setPickerYear((y) => y - 1)}
+                  hitSlop={8}
+                  className="h-8 w-8 items-center justify-center rounded-full bg-secondary active:opacity-80">
+                  <ChevronLeft size={16} color={colors.foreground} />
+                </Pressable>
+                <Text className="text-sm font-bold text-foreground">{pickerYear}</Text>
+                <Pressable
+                  onPress={() => setPickerYear((y) => Math.min(y + 1, new Date().getFullYear()))}
+                  disabled={pickerYear >= new Date().getFullYear()}
+                  hitSlop={8}
+                  className={`h-8 w-8 items-center justify-center rounded-full bg-secondary active:opacity-80 ${
+                    pickerYear >= new Date().getFullYear() ? 'opacity-35' : ''
+                  }`}>
+                  <ChevronRight size={16} color={colors.foreground} />
+                </Pressable>
+              </View>
 
-            <View className="flex-row flex-wrap gap-2">
-              {Array.from({ length: 12 }, (_, idx) => {
-                const now = new Date();
-                const isFuture =
-                  pickerYear > now.getFullYear() ||
-                  (pickerYear === now.getFullYear() && idx > now.getMonth());
-                const key = `${pickerYear}-${String(idx + 1).padStart(2, '0')}`;
-                const active = !isDay && !isAllTime && selectedPeriod === key;
-                const label = format(new Date(pickerYear, idx, 1), 'MMM');
+              <View className="flex-row flex-wrap gap-2">
+                {Array.from({ length: 12 }, (_, idx) => {
+                  const now = new Date();
+                  const isFuture =
+                    pickerYear > now.getFullYear() ||
+                    (pickerYear === now.getFullYear() && idx > now.getMonth());
+                  const key = `${pickerYear}-${String(idx + 1).padStart(2, '0')}`;
+                  const active = !isDay && !isAllTime && selectedPeriod === key;
+                  const label = format(new Date(pickerYear, idx, 1), 'MMM');
 
-                return (
-                  <Pressable
-                    key={key}
-                    disabled={isFuture}
-                    onPress={() => {
-                      onSelect(key);
-                      onClose();
-                    }}
-                    style={{ width: '23%' }}
-                    className={`items-center rounded-xl border py-2.5 ${
-                      active
-                        ? 'border-chart-2 bg-chart-2/10'
-                        : 'border-border bg-background active:bg-accent'
-                    } ${isFuture ? 'opacity-35' : ''}`}>
-                    <Text
-                      className={`text-xs font-semibold ${
-                        active ? 'text-chart-2' : 'text-foreground'
-                      }`}>
-                      {label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+                  return (
+                    <Pressable
+                      key={key}
+                      disabled={isFuture}
+                      onPress={() => {
+                        onSelect(key);
+                        onClose();
+                      }}
+                      style={{ width: '23%' }}
+                      className={`items-center rounded-xl border py-2.5 ${
+                        active
+                          ? 'border-foreground/30 bg-primary'
+                          : 'border-border bg-background active:bg-accent'
+                      } ${isFuture ? 'opacity-35' : ''}`}>
+                      <Text
+                        className={`text-xs font-semibold ${
+                          active ? 'text-primary-foreground' : 'text-foreground'
+                        }`}>
+                        {label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
-          </View>
+          </GlassSurface>
         </View>
       ) : (
-        <View className="overflow-hidden rounded-2xl border border-border bg-card p-2">
-          <CalendarPicker
-            value={dayDate}
-            maximumDate={new Date()}
-            onChange={(pickedDate) => {
-              onSelect(`day:${formatDayKey(pickedDate)}`);
-              onClose();
-            }}
-          />
-        </View>
+        <GlassSurface tier="elevated" radius={RADIUS.md}>
+          <View className="p-2">
+            <CalendarPicker
+              value={dayDate}
+              maximumDate={new Date()}
+              onChange={(pickedDate) => {
+                onSelect(`day:${formatDayKey(pickedDate)}`);
+                onClose();
+              }}
+            />
+          </View>
+        </GlassSurface>
       )}
     </FormSheetModal>
   );

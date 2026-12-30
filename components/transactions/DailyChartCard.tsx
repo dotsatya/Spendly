@@ -17,6 +17,8 @@ import {
   parseTimeRangePeriod,
   TimeRangeModal,
 } from '@/components/TimeRangeModal';
+import { GlassSurface } from '@/components/ui/GlassSurface';
+import { RADIUS, SPACE } from '@/constants/designTokens';
 import { Transaction, TransactionType } from '@/lib/services/transactions';
 import { useThemeColors } from '@/lib/theme';
 import { useUserStore } from '@/store/userStore';
@@ -235,8 +237,9 @@ export function DailyChartCard({
   const title = mode === 'ALL' ? 'Income & expense' : mode === 'INCOME' ? 'Income' : 'Expense';
 
   return (
-    <View className="mb-3 rounded-2xl border border-border bg-card p-4">
-      {/* Title + period dropdown */}
+    <GlassSurface tier="elevated" radius={RADIUS.md} style={{ marginBottom: SPACE.sm }}>
+      <View style={{ padding: SPACE.sm }}>
+        {/* Title + period dropdown */}
       <View className="flex-row items-center justify-between">
         <Text className="text-[17px] font-bold tracking-tight text-foreground">{title}</Text>
         <Pressable
@@ -378,6 +381,7 @@ export function DailyChartCard({
         onSelect={setSelectedPeriod}
         onClose={() => setPickerOpen(false)}
       />
-    </View>
+      </View>
+    </GlassSurface>
   );
 }

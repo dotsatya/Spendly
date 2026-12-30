@@ -1,3 +1,5 @@
+import { GlassSurface } from '@/components/ui/GlassSurface';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TYPE_SCALE } from '@/constants/designTokens';
 import { useAccountsQuery } from '@/hooks/queries/useAccountsQuery';
 import { useBudgetQuery } from '@/hooks/queries/useBudgetQuery';
 import { useTransactionsQuery } from '@/hooks/queries/useTransactionsQuery';
@@ -43,19 +45,32 @@ const INITIAL_MESSAGES: ChatMessage[] = [
 
 function MessageBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === 'user';
-  return (
-    <View className={`mb-3 max-w-[85%] ${isUser ? 'self-end' : 'self-start'}`}>
-      <View
-        className={`rounded-2xl px-4 py-3 ${
-          isUser ? 'bg-primary' : 'border border-border bg-card'
-        }`}>
-        <Text
-          className={`text-sm leading-5 ${
-            isUser ? 'font-medium text-primary-foreground' : 'text-card-foreground'
-          }`}>
-          {message.content}
-        </Text>
+  if (isUser) {
+    return (
+      <View className="mb-3 max-w-[85%] self-end">
+        <View
+          style={{
+            borderRadius: RADIUS.md,
+            paddingHorizontal: SPACE.sm,
+            paddingVertical: SPACE.xs + SPACE.tight,
+          }}
+          className="bg-primary">
+          <Text style={TYPE_SCALE.body} className="text-primary-foreground">
+            {message.content}
+          </Text>
+        </View>
       </View>
+    );
+  }
+  return (
+    <View className="mb-3 max-w-[85%] self-start">
+      <GlassSurface tier="elevated" radius={RADIUS.md}>
+        <View style={{ paddingHorizontal: SPACE.sm, paddingVertical: SPACE.xs + SPACE.tight }}>
+          <Text style={TYPE_SCALE.body} className="text-card-foreground">
+            {message.content}
+          </Text>
+        </View>
+      </GlassSurface>
     </View>
   );
 }
@@ -121,9 +136,16 @@ export default function AssistantScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       {/* Header */}
-      <View className="pb-3 pt-4" style={{ paddingHorizontal: 20 }}>
-        <Text className="text-2xl font-extrabold tracking-tight text-foreground">AI Assistant</Text>
-        <Text className="mt-0.5 text-xs text-muted-foreground">
+      <View
+        style={{
+          paddingHorizontal: SPACE.sm,
+          paddingTop: SPACE.sm,
+          paddingBottom: SPACE.xs,
+        }}>
+        <Text style={TYPE_SCALE.title} className="text-foreground">
+          AI Assistant
+        </Text>
+        <Text style={[TYPE_SCALE.caption, { marginTop: 2 }]} className="text-muted-foreground">
           Insights from your last 30 days & monthly budget
         </Text>
       </View>
@@ -140,9 +162,9 @@ export default function AssistantScreen() {
           keyboardShouldPersistTaps="handled"
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
           contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 8,
-            paddingBottom: 12,
+            paddingHorizontal: SPACE.sm,
+            paddingTop: SPACE.xs,
+            paddingBottom: SPACE.sm,
           }}
           ListFooterComponent={
             sending ? (
@@ -154,13 +176,20 @@ export default function AssistantScreen() {
         />
 
         {messages.length <= 1 ? (
-          <View className="gap-2 pb-2" style={{ paddingHorizontal: 20 }}>
+          <View style={{ gap: SPACE.xs, paddingHorizontal: SPACE.sm, paddingBottom: SPACE.xs }}>
             {SUGGESTED_PROMPTS.map((prompt) => (
               <Pressable
                 key={prompt}
                 onPress={() => sendMessage(prompt)}
-                className="self-start rounded-2xl border border-border bg-card px-4 py-2.5 active:bg-accent">
-                <Text className="text-xs font-medium text-muted-foreground">{prompt}</Text>
+                style={{
+                  borderRadius: RADIUS.md,
+                  paddingHorizontal: SPACE.sm,
+                  paddingVertical: SPACE.xs,
+                }}
+                className="self-start border border-border bg-card active:bg-accent">
+                <Text style={TYPE_SCALE.caption} className="text-muted-foreground">
+                  {prompt}
+                </Text>
               </Pressable>
             ))}
           </View>
@@ -168,8 +197,13 @@ export default function AssistantScreen() {
 
         {/* Input bar */}
         <View
-          className="flex-row items-center gap-2.5 border-t border-border bg-background pb-3 pt-2.5"
-          style={{ paddingHorizontal: 20 }}>
+          className="flex-row items-center border-t border-border bg-background"
+          style={{
+            gap: SPACE.xs,
+            paddingHorizontal: SPACE.sm,
+            paddingTop: SPACE.xs,
+            paddingBottom: SPACE.sm,
+          }}>
           <TextInput
             value={input}
             onChangeText={setInput}
@@ -178,8 +212,18 @@ export default function AssistantScreen() {
             placeholder="Ask about your money…"
             placeholderTextColor={colors.mutedForeground}
             editable={!sending}
-            className={`flex-1 rounded-full border bg-muted/40 px-4 py-3 text-sm text-foreground ${
-              focused ? 'border-foreground' : 'border-input'
+            style={[
+              TYPE_SCALE.body,
+              {
+                flex: 1,
+                height: CONTROL_HEIGHT.input,
+                borderRadius: RADIUS.full,
+                paddingHorizontal: SPACE.sm,
+                paddingVertical: 0,
+              },
+            ]}
+            className={`border bg-muted/40 text-foreground ${
+              focused ? 'border-foreground/40' : 'border-input'
             }`}
             onSubmitEditing={() => sendMessage(input)}
             returnKeyType="send"
@@ -188,7 +232,12 @@ export default function AssistantScreen() {
             onPress={() => sendMessage(input)}
             disabled={sending || !input.trim()}
             activeOpacity={0.85}
-            className={`h-11 w-11 items-center justify-center rounded-full bg-primary ${
+            style={{
+              width: CONTROL_HEIGHT.input,
+              height: CONTROL_HEIGHT.input,
+              borderRadius: RADIUS.full,
+            }}
+            className={`items-center justify-center bg-primary ${
               sending || !input.trim() ? 'opacity-50' : ''
             }`}>
             <Feather name="arrow-up" size={18} color={colors.primaryForeground} />

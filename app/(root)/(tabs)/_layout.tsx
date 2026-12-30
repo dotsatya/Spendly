@@ -2,9 +2,11 @@ import React from 'react';
 import { Image, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUser } from '@clerk/expo';
+import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
 import { ArrowLeftRight, Home, MessageSquare, PlusCircle } from 'lucide-react-native';
-import { useNavColors, useThemeColors } from '@/lib/theme';
+import { RADIUS, SPACE, TYPE_SCALE } from '@/constants/designTokens';
+import { useAppTheme, useNavColors, useThemeColors } from '@/lib/theme';
 
 function TabIconWrap({
   focused,
@@ -17,14 +19,23 @@ function TabIconWrap({
 }) {
   return (
     <View
-      className="items-center justify-center rounded-full px-4 py-1"
-      style={focused ? { backgroundColor: indicatorColor } : undefined}>
+      style={[
+        {
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: RADIUS.full,
+          paddingHorizontal: SPACE.sm,
+          paddingVertical: SPACE.tight,
+        },
+        focused ? { backgroundColor: indicatorColor } : undefined,
+      ]}>
       {children}
     </View>
   );
 }
 
 export default function TabLayout() {
+  const { isDark } = useAppTheme();
   const navColors = useNavColors();
   const themeColors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -44,16 +55,24 @@ export default function TabLayout() {
         tabBarActiveTintColor: navColors.active,
         tabBarInactiveTintColor: navColors.inactive,
         tabBarStyle: {
-          backgroundColor: navColors.background,
+          backgroundColor: 'transparent',
           borderTopColor: navColors.border,
           borderTopWidth: 1,
           height: 64 + insets.bottom,
-          paddingBottom: Math.max(insets.bottom, 8),
-          paddingTop: 6,
+          paddingBottom: Math.max(insets.bottom, SPACE.xs),
+          paddingTop: SPACE.xs,
         },
+        tabBarBackground: () => (
+          <BlurView
+            intensity={isDark ? 40 : 28}
+            tint={isDark ? 'dark' : 'light'}
+            style={{ flex: 1, backgroundColor: isDark ? 'rgba(12,12,14,0.85)' : 'rgba(255,255,255,0.88)' }}
+          />
+        ),
         tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '700',
+          fontSize: TYPE_SCALE.caption.fontSize,
+          lineHeight: TYPE_SCALE.caption.lineHeight,
+          fontWeight: '600',
           marginTop: 2,
         },
       }}>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { CategoryIconGlyph } from '@/components/CategoryIconGlyph';
 import { getCategoryConfig } from '@/constants/categories';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TABULAR_NUMS, TYPE_SCALE } from '@/constants/designTokens';
 import { Transaction } from '@/lib/services/transactions';
 import { useThemeColors } from '@/lib/theme';
 import { formatPrice } from '@/lib/utils/utils';
@@ -79,13 +80,21 @@ export function TransactionDateHeader({
   const prefix = totalAmount > 0 ? '+' : totalAmount < 0 ? '-' : '';
 
   return (
-    <View className="flex-row items-center justify-between px-1 pb-2 pt-4">
-      <Text className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: SPACE.tight,
+        paddingTop: SPACE.sm,
+        paddingBottom: SPACE.xs,
+      }}>
+      <Text
+        style={[TYPE_SCALE.caption, { textTransform: 'uppercase', letterSpacing: 1 }]}
+        className="text-muted-foreground">
         {label}
       </Text>
-      <Text
-        style={{ fontVariant: ['tabular-nums'] }}
-        className="text-[11px] font-semibold tracking-wide text-muted-foreground">
+      <Text style={[TYPE_SCALE.caption, TABULAR_NUMS]} className="text-muted-foreground">
         {prefix}
         {formatPrice(absTotal, currency)}
       </Text>
@@ -111,10 +120,25 @@ export const TransactionRow = React.memo(function TransactionRow({
   const subLabel = formatTxSubLabel(tx, config.label, showDate);
 
   const row = (
-    <View className="flex-row items-center bg-background py-3 pl-2 pr-1">
+    <View
+      style={{
+        minHeight: CONTROL_HEIGHT.cta,
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: SPACE.xs,
+        paddingLeft: SPACE.xs,
+        paddingRight: SPACE.tight,
+      }}
+      className="bg-background">
       {/* Monochrome circular icon badge */}
-      <View className="relative mr-3.5">
-        <View className="h-10 w-10 items-center justify-center rounded-full bg-secondary">
+      <View style={{ position: 'relative', marginRight: SPACE.sm }}>
+        <View
+          style={{
+            width: CONTROL_HEIGHT.compact,
+            height: CONTROL_HEIGHT.compact,
+            borderRadius: RADIUS.full,
+          }}
+          className="items-center justify-center bg-secondary">
           <CategoryIconGlyph
             category={tx.category}
             size={18}
@@ -123,25 +147,32 @@ export const TransactionRow = React.memo(function TransactionRow({
           />
         </View>
         {aiIcon ? (
-          <View className="absolute -bottom-0.5 -right-0.5 h-4 w-4 items-center justify-center rounded-full border border-border bg-background">
+          <View
+            style={{ width: SPACE.sm, height: SPACE.sm, borderRadius: RADIUS.full }}
+            className="absolute -bottom-0.5 -right-0.5 items-center justify-center border border-border bg-background">
             <Feather name={aiIcon} size={8} color={colors.foreground} />
           </View>
         ) : null}
       </View>
 
       {/* Title & subtle metadata */}
-      <View className="flex-1 pr-3">
-        <Text className="text-[15px] font-medium tracking-tight text-foreground" numberOfLines={1}>
+      <View style={{ flex: 1, paddingRight: SPACE.sm }}>
+        <Text
+          style={[TYPE_SCALE.body, { fontWeight: '600' }]}
+          className="text-foreground"
+          numberOfLines={1}>
           {tx.description || config.label}
         </Text>
-        <View className="mt-0.5 flex-row items-center gap-1.5">
-          <Text className="text-xs font-normal text-muted-foreground" numberOfLines={1}>
+        <View style={{ marginTop: 2, flexDirection: 'row', alignItems: 'center', gap: SPACE.tight }}>
+          <Text style={TYPE_SCALE.caption} className="text-muted-foreground" numberOfLines={1}>
             {subLabel}
           </Text>
           {tx.is_flagged ? (
-            <View className="ml-1 flex-row items-center gap-1">
-              <Feather name="alert-triangle" size={11} color={colors.destructive} />
-              <Text className="text-[11px] font-medium text-destructive">Flagged</Text>
+            <View style={{ marginLeft: SPACE.tight, flexDirection: 'row', alignItems: 'center', gap: SPACE.tight }}>
+              <Feather name="alert-triangle" size={12} color={colors.destructive} />
+              <Text style={TYPE_SCALE.caption} className="text-destructive">
+                Flagged
+              </Text>
             </View>
           ) : null}
         </View>
@@ -150,12 +181,12 @@ export const TransactionRow = React.memo(function TransactionRow({
       {/* Amount */}
       <View className="items-end">
         <Text
-          style={{ fontVariant: ['tabular-nums'] }}
-          className={`text-[15px] font-semibold tracking-tight ${
+          style={[TYPE_SCALE.body, TABULAR_NUMS, { fontWeight: '700' }]}
+          className={
             isIncome
               ? 'text-emerald-600 dark:text-emerald-400'
               : 'text-red-500 dark:text-red-400'
-          }`}>
+          }>
           {isIncome ? '+' : '-'}
           {formatPrice(tx.amount, currency)}
         </Text>

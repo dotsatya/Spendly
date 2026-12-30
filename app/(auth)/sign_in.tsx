@@ -250,9 +250,7 @@ export default function SignIn() {
                   onPress={handleForgotPassword}
                   activeOpacity={0.7}
                   className="py-1">
-                  <Text className="text-sm font-semibold text-primary">
-                    Forgot password?
-                  </Text>
+                  <Text className="text-sm font-semibold text-primary">Forgot password?</Text>
                 </TouchableOpacity>
               </View>
 

@@ -1,101 +1,107 @@
 import { Feather } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import { AmbientHeroSurface } from '@/components/ui/GlassSurface';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TYPE_SCALE } from '@/constants/designTokens';
+import { useAppTheme } from '@/lib/theme';
 
-const CARD_HEIGHT = 104;
+const CARD_HEIGHT = 72; // 9 * 8pt compact horizontal layout
 
 export function AIActionCard({
   icon,
   title,
   subtitle,
   badge = 'AI',
-  colors,
   onPress,
 }: {
   icon: keyof typeof Feather.glyphMap;
   title: string;
   subtitle: string;
   badge?: string;
-  colors: [string, string];
+  colors?: [string, string];
   onPress: () => void;
 }) {
-  const [width, setWidth] = useState(0);
-  const diag = width > 0 ? Math.sqrt(width ** 2 + CARD_HEIGHT ** 2) * 1.4 : 0;
-  const translateX = useSharedValue(0);
-
-  useEffect(() => {
-    if (diag === 0) return;
-    translateX.value = 0;
-    translateX.value = withRepeat(
-      withTiming(-diag, { duration: 3200, easing: Easing.linear }),
-      -1,
-      false
-    );
-  }, [diag, translateX]);
-
-  const sweepStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }],
-  }));
+  const { isDark } = useAppTheme();
+  const ink = isDark ? '#0C0A09' : '#FAFAFA';
+  const mutedInk = isDark ? 'rgba(12, 10, 9, 0.65)' : 'rgba(250, 250, 250, 0.68)';
+  const pillBg = isDark ? 'rgba(12, 10, 9, 0.06)' : 'rgba(255, 255, 255, 0.10)';
+  const pillBorder = isDark ? 'rgba(12, 10, 9, 0.14)' : 'rgba(255, 255, 255, 0.18)';
 
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.86} style={{ flex: 1 }}>
-      <View
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+    <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={{ flex: 1 }}>
+      <AmbientHeroSurface
+        idPrefix={`ai-${icon}`}
         style={{
           height: CARD_HEIGHT,
-          borderRadius: 20,
-          overflow: 'hidden',
-          backgroundColor: colors[0],
+          borderRadius: RADIUS.md,
+          borderWidth: 1,
+          borderColor: isDark ? 'rgba(12, 10, 9, 0.12)' : 'rgba(255, 255, 255, 0.12)',
+          borderTopColor: isDark ? 'rgba(255, 255, 255, 0.90)' : 'rgba(255, 255, 255, 0.22)',
         }}>
-        {diag > 0 && (
-          // Oversized and rotated so the -20deg diagonal still fully covers the card.
+        <View
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: SPACE.xs + SPACE.tight,
+            paddingHorizontal: SPACE.xs + SPACE.tight,
+          }}>
           <View
             style={{
-              position: 'absolute',
-              width: diag,
-              height: diag,
-              top: -(diag - CARD_HEIGHT) / 2,
-              left: -(diag - width) / 2,
-              transform: [{ rotate: '-20deg' }],
+              width: CONTROL_HEIGHT.compact,
+              height: CONTROL_HEIGHT.compact,
+              borderRadius: RADIUS.full,
+              borderWidth: 1,
+              borderColor: pillBorder,
+              backgroundColor: pillBg,
+              alignItems: 'center',
+              justifyContent: 'center',
             }}>
-            <Animated.View style={[{ width: diag * 2, height: '100%' }, sweepStyle]}>
-              <LinearGradient
-                colors={[colors[0], colors[1], colors[0], colors[1], colors[0]]}
-                locations={[0, 0.25, 0.5, 0.75, 1]}
-                start={{ x: 0, y: 0.5 }}
-                end={{ x: 1, y: 0.5 }}
-                style={{ width: '100%', height: '100%' }}
-              />
-            </Animated.View>
+            <Feather name={icon} size={16} color={ink} />
           </View>
-        )}
 
-        <View className="flex-1 justify-between p-4">
-          <View className="flex-row items-center justify-between">
-            <View className="h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/20">
-              <Feather name={icon} size={16} color="#fff" />
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.tight }}>
+              <Text
+                style={[
+                  TYPE_SCALE.body,
+                  { fontSize: 14, lineHeight: 18, fontWeight: '700', color: ink, flexShrink: 1 },
+                ]}
+                numberOfLines={1}>
+                {title}
+              </Text>
+              {badge ? (
+                <View
+                  style={{
+                    borderRadius: RADIUS.full,
+                    borderWidth: 1,
+                    borderColor: pillBorder,
+                    backgroundColor: pillBg,
+                    paddingHorizontal: 6,
+                    paddingVertical: 1,
+                  }}>
+                  <Text
+                    style={{
+                      fontSize: 9,
+                      lineHeight: 12,
+                      fontWeight: '700',
+                      color: ink,
+                    }}>
+                    {badge}
+                  </Text>
+                </View>
+              ) : null}
             </View>
-            {badge ? (
-              <View className="rounded-full border border-white/25 bg-white/15 px-2 py-0.5">
-                <Text className="text-[10px] font-bold tracking-wider text-white">{badge}</Text>
-              </View>
-            ) : null}
-          </View>
-
-          <View>
-            <Text className="text-sm font-bold text-white">{title}</Text>
-            <Text className="mt-0.5 text-[11px] font-medium text-white/75">{subtitle}</Text>
+            <Text
+              style={[
+                TYPE_SCALE.caption,
+                { fontSize: 11, lineHeight: 15, marginTop: 2, color: mutedInk },
+              ]}
+              numberOfLines={1}>
+              {subtitle}
+            </Text>
           </View>
         </View>
-      </View>
+      </AmbientHeroSurface>
     </TouchableOpacity>
   );
 }

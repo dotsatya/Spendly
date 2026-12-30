@@ -94,9 +94,7 @@ export function AuthDivider() {
   return (
     <View className="my-5 flex-row items-center gap-3">
       <View className="h-px flex-1 bg-border" />
-      <Text className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-        or
-      </Text>
+      <Text className="text-xs font-medium uppercase tracking-wider text-muted-foreground">or</Text>
       <View className="h-px flex-1 bg-border" />
     </View>
   );

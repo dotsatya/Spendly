@@ -1,11 +1,4 @@
-import {
-  Alert,
-  Pressable,
-  RefreshControl,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Alert, Pressable, RefreshControl, Text, TouchableOpacity, View } from 'react-native';
 import { FlatList } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -25,6 +18,8 @@ import {
 import { useThemeColors } from '@/lib/theme';
 import { formatPrice } from '@/lib/utils/utils';
 import { useUserStore } from '@/store/userStore';
+import { GlassSurface } from '@/components/ui/GlassSurface';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TABULAR_NUMS, TYPE_SCALE } from '@/constants/designTokens';
 import { ExportTransactionsModal } from '@/components/transactions/ExportTransactionsModal';
 import { TransactionsFilters, TypeFilterBar } from '@/components/transactions/TransactionsFilters';
 import { DailyChartCard } from '@/components/transactions/DailyChartCard';
@@ -120,13 +115,26 @@ export default function TransactionsTab() {
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       {/* ===== Title + export ===== */}
       <View
-        className="flex-row items-center justify-between pb-3 pt-4"
-        style={{ paddingHorizontal: 20 }}>
-        <Text className="text-2xl font-extrabold tracking-tight text-foreground">Transactions</Text>
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingHorizontal: SPACE.sm,
+          paddingTop: SPACE.sm,
+          paddingBottom: SPACE.xs,
+        }}>
+        <Text style={TYPE_SCALE.title} className="text-foreground">
+          Transactions
+        </Text>
 
         <Pressable
           onPress={() => setExportModalOpen(true)}
-          className="h-10 w-10 items-center justify-center rounded-full border border-border bg-card active:bg-accent">
+          style={{
+            width: CONTROL_HEIGHT.compact,
+            height: CONTROL_HEIGHT.compact,
+            borderRadius: RADIUS.full,
+          }}
+          className="items-center justify-center border border-border bg-card active:bg-accent">
           <Feather name="download" size={16} color={colors.foreground} />
         </Pressable>
       </View>
@@ -214,9 +222,9 @@ export default function TransactionsTab() {
             )
           }
           contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 8,
-            paddingBottom: 88,
+            paddingHorizontal: SPACE.sm,
+            paddingTop: SPACE.xs,
+            paddingBottom: SPACE.xxl + SPACE.lg,
           }}
           refreshControl={
             <RefreshControl
@@ -231,27 +239,45 @@ export default function TransactionsTab() {
             <View>
               {/* ===== Current Balance Card ===== */}
               {accounts.length > 0 ? (
-                <View className="mb-4 flex-row items-center justify-between rounded-2xl border border-border bg-card p-4">
-                  <View>
-                    <Text className="text-xs font-medium text-muted-foreground">
-                      {selectedAccount ? `${selectedAccount.name} balance` : 'Total balance'}
-                    </Text>
-                    <Text
-                      style={{ fontVariant: ['tabular-nums'] }}
-                      className={`mt-1 text-2xl font-extrabold tracking-tight ${
-                        currentBalance < 0 ? 'text-destructive' : 'text-foreground'
-                      }`}>
-                      {formatPrice(currentBalance, currency)}
-                    </Text>
+                <GlassSurface tier="elevated" radius={RADIUS.md} style={{ marginBottom: SPACE.sm }}>
+                  <View
+                    style={{
+                      padding: SPACE.sm,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}>
+                    <View>
+                      <Text
+                        style={[
+                          TYPE_SCALE.caption,
+                          { textTransform: 'uppercase', letterSpacing: 1 },
+                        ]}
+                        className="text-muted-foreground">
+                        {selectedAccount ? `${selectedAccount.name} balance` : 'Total balance'}
+                      </Text>
+                      <Text
+                        style={[TYPE_SCALE.title, TABULAR_NUMS, { marginTop: SPACE.tight }]}
+                        className={currentBalance < 0 ? 'text-destructive' : 'text-foreground'}>
+                        {formatPrice(currentBalance, currency)}
+                      </Text>
+                    </View>
+                    <View
+                      style={{
+                        height: CONTROL_HEIGHT.chip,
+                        borderRadius: RADIUS.full,
+                        paddingHorizontal: SPACE.sm,
+                        justifyContent: 'center',
+                      }}
+                      className="border border-border bg-secondary">
+                      <Text style={TYPE_SCALE.caption} className="text-muted-foreground">
+                        {selectedAccount
+                          ? selectedAccount.type.replace('_', ' ')
+                          : `${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'}`}
+                      </Text>
+                    </View>
                   </View>
-                  <View className="rounded-full border border-border bg-secondary px-3 py-1">
-                    <Text className="text-[11px] font-semibold text-muted-foreground">
-                      {selectedAccount
-                        ? selectedAccount.type.replace('_', ' ')
-                        : `${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'}`}
-                    </Text>
-                  </View>
-                </View>
+                </GlassSurface>
               ) : null}
 
               {transactions.length > 0 ? (
@@ -293,8 +319,16 @@ export default function TransactionsTab() {
       {/* ===== Add FAB ===== */}
       <TouchableOpacity
         onPress={() => router.push('/(root)/(tabs)/add-transaction')}
-        className="h-14 w-14 items-center justify-center rounded-full bg-primary shadow-lg"
-        style={{ position: 'absolute', bottom: 16, right: 20, zIndex: 20 }}
+        className="items-center justify-center bg-primary shadow-lg"
+        style={{
+          position: 'absolute',
+          bottom: SPACE.sm,
+          right: SPACE.sm,
+          width: CONTROL_HEIGHT.cta,
+          height: CONTROL_HEIGHT.cta,
+          borderRadius: RADIUS.full,
+          zIndex: 20,
+        }}
         activeOpacity={0.85}>
         <Feather name="plus" size={24} color={colors.primaryForeground} />
       </TouchableOpacity>

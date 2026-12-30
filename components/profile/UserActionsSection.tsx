@@ -4,6 +4,8 @@ import { useAuth, useUser } from '@clerk/expo';
 import { useRouter } from 'expo-router';
 import { LogOut, Trash2 } from 'lucide-react-native';
 import { FormSheetModal } from '@/components/FormSheetModal';
+import { GlassSurface } from '@/components/ui/GlassSurface';
+import { RADIUS, SPACE } from '@/constants/designTokens';
 import { useSupabase } from '@/hooks/useSupabase';
 import { setStoredBiometricLock } from '@/lib/biometricLock';
 import { useThemeColors } from '@/lib/theme';
@@ -123,23 +125,25 @@ export default function UserActionsSection() {
         onClose={() => {
           if (!isSubmitting) setConfirmMode(null);
         }}>
-        <View className="mb-5 mt-2 items-center rounded-2xl border border-border bg-card px-5 py-5">
-          <View className="h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
-            {isDelete ? (
-              <Trash2 size={22} color={colors.destructive} strokeWidth={1.9} />
-            ) : (
-              <LogOut size={22} color={colors.destructive} strokeWidth={1.9} />
-            )}
+        <GlassSurface tier="recessed" radius={RADIUS.md} style={{ marginTop: SPACE.xs, marginBottom: SPACE.sm }}>
+          <View className="items-center px-5 py-5">
+            <View className="h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
+              {isDelete ? (
+                <Trash2 size={22} color={colors.destructive} strokeWidth={1.9} />
+              ) : (
+                <LogOut size={22} color={colors.destructive} strokeWidth={1.9} />
+              )}
+            </View>
+            <Text className="mt-3 text-center text-sm font-semibold text-foreground">
+              {isDelete ? 'All your data will be erased' : 'Sign out of this device?'}
+            </Text>
+            <Text className="mt-1 text-center text-xs leading-5 text-muted-foreground">
+              {isDelete
+                ? 'This action cannot be undone. Your accounts, budgets, and transactions will be permanently deleted.'
+                : 'Your data stays safely synced. You can sign back in anytime.'}
+            </Text>
           </View>
-          <Text className="mt-3 text-center text-sm font-semibold text-foreground">
-            {isDelete ? 'All your data will be erased' : 'Sign out of this device?'}
-          </Text>
-          <Text className="mt-1 text-center text-xs leading-5 text-muted-foreground">
-            {isDelete
-              ? 'This action cannot be undone. Your accounts, budgets, and transactions will be permanently deleted.'
-              : 'Your data stays safely synced. You can sign back in anytime.'}
-          </Text>
-        </View>
+        </GlassSurface>
 
         <View className="flex-row gap-3">
           <Pressable

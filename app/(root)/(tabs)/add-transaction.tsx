@@ -11,6 +11,8 @@ import {
   getCategoryConfig,
   INCOME_CATEGORIES,
 } from '@/constants/categories';
+import { GlassSurface } from '@/components/ui/GlassSurface';
+import { RADIUS, SPACE, TYPE_SCALE } from '@/constants/designTokens';
 import { AI_GRADIENT, AI_GRADIENT_REVERSE } from '@/constants/theme';
 import { useCreateTransaction } from '@/hooks/mutation/useTransactionMutations';
 import { useAccountsQuery } from '@/hooks/queries/useAccountsQuery';
@@ -255,13 +257,19 @@ export default function AddTransactionScreen() {
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       {/* ===== Header ===== */}
       <View
-        className="flex-row items-center justify-between pb-3 pt-4"
-        style={{ paddingHorizontal: 20 }}>
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingHorizontal: SPACE.sm,
+          paddingTop: SPACE.sm,
+          paddingBottom: SPACE.xs,
+        }}>
         <View>
-          <Text className="text-2xl font-extrabold tracking-tight text-foreground">
+          <Text style={TYPE_SCALE.title} className="text-foreground">
             Add Transaction
           </Text>
-          <Text className="mt-0.5 text-xs text-muted-foreground">
+          <Text style={[TYPE_SCALE.caption, { marginTop: 2 }]} className="text-muted-foreground">
             Log manually, scan a receipt, or speak naturally
           </Text>
         </View>
@@ -334,8 +342,8 @@ export default function AddTransactionScreen() {
             <View className="mb-5 flex-row gap-3">
               <AIActionCard
                 icon="camera"
-                title="Scan Receipt"
-                subtitle="Snap or upload"
+                title="Scan Bills"
+                subtitle="Upload Receipt"
                 colors={AI_GRADIENT}
                 onPress={() => setScannerOpen(true)}
               />
@@ -367,7 +375,8 @@ export default function AddTransactionScreen() {
             ) : null}
 
             {/* ===== Type + Hero Amount Card ===== */}
-            <View className="mb-5 rounded-2xl border border-border bg-card p-4">
+            <GlassSurface tier="elevated" radius={RADIUS.md} style={{ marginBottom: SPACE.sm }}>
+              <View style={{ padding: SPACE.sm }}>
               {/* Segmented Type Toggle */}
               <View className="mb-4 flex-row rounded-2xl bg-secondary p-1">
                 {TYPE_OPTIONS.map((t) => {
@@ -410,7 +419,7 @@ export default function AddTransactionScreen() {
                 Amount
               </Text>
               <View
-                className={`mt-2 flex-row items-center rounded-2xl border bg-muted/40 px-4 py-3 ${
+                className={`mt-2 h-14 flex-row items-center rounded-2xl border bg-muted/40 px-4 ${
                   errors.amount
                     ? 'border-destructive'
                     : amountFocused
@@ -418,7 +427,7 @@ export default function AddTransactionScreen() {
                       : 'border-input'
                 }`}>
                 <Text
-                  className={`mr-2 text-2xl font-extrabold ${
+                  className={`mr-2 text-xl font-extrabold ${
                     type === 'INCOME'
                       ? 'text-emerald-600 dark:text-emerald-400'
                       : 'text-red-500 dark:text-red-400'
@@ -443,7 +452,8 @@ export default function AddTransactionScreen() {
                       placeholder="0.00"
                       placeholderTextColor={colors.mutedForeground}
                       keyboardType="decimal-pad"
-                      className="flex-1 text-3xl font-extrabold tracking-tight text-foreground"
+                      style={{ paddingVertical: 0 }}
+                      className="flex-1 text-2xl font-extrabold tracking-tight text-foreground"
                     />
                   )}
                 />
@@ -453,7 +463,8 @@ export default function AddTransactionScreen() {
                   {errors.amount.message}
                 </Text>
               ) : null}
-            </View>
+              </View>
+            </GlassSurface>
 
             {/* ===== Category Dropdown ===== */}
             <View className="mb-5">
@@ -529,7 +540,8 @@ export default function AddTransactionScreen() {
             </View>
 
             {/* ===== Date & Description Card ===== */}
-            <View className="mb-6 gap-4 rounded-2xl border border-border bg-card p-4">
+            <GlassSurface tier="elevated" radius={RADIUS.md} style={{ marginBottom: SPACE.md }}>
+              <View style={{ padding: SPACE.sm, gap: SPACE.sm }}>
               {/* Date Selector */}
               <View>
                 <View className="mb-2 flex-row items-center justify-between">
@@ -642,7 +654,8 @@ export default function AddTransactionScreen() {
                   )}
                 />
               </View>
-            </View>
+              </View>
+            </GlassSurface>
 
             {error ? (
               <View className="mb-4 flex-row items-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3">
@@ -738,19 +751,8 @@ export default function AddTransactionScreen() {
             <View className="flex-row flex-wrap justify-between gap-y-2.5 pb-2">
               {filteredCategories.map((c) => {
                 const active = c.key === category;
-                return (
-                  <Pressable
-                    key={c.key}
-                    onPress={() => {
-                      setValue('category', c.key, { shouldValidate: true });
-                      setCategorySearch('');
-                      setCategoryPickerOpen(false);
-                    }}
-                    className={`w-[48.5%] flex-row items-center gap-2.5 rounded-2xl border px-3 py-3 ${
-                      active
-                        ? 'border-foreground bg-secondary'
-                        : 'border-border bg-card active:bg-accent'
-                    }`}>
+                const tileContent = (
+                  <View className="flex-row items-center gap-2.5 px-3 py-3">
                     <View
                       className={`h-9 w-9 shrink-0 items-center justify-center rounded-full ${
                         active ? 'bg-foreground' : 'bg-secondary'
@@ -767,6 +769,27 @@ export default function AddTransactionScreen() {
                       className="flex-1 text-[13px] font-semibold text-foreground">
                       {c.label}
                     </Text>
+                  </View>
+                );
+
+                return (
+                  <Pressable
+                    key={c.key}
+                    onPress={() => {
+                      setValue('category', c.key, { shouldValidate: true });
+                      setCategorySearch('');
+                      setCategoryPickerOpen(false);
+                    }}
+                    className="w-[48.5%] active:opacity-80">
+                    {active ? (
+                      <GlassSurface tier="elevated" radius={RADIUS.md}>
+                        {tileContent}
+                      </GlassSurface>
+                    ) : (
+                      <View className="rounded-2xl border border-border bg-card">
+                        {tileContent}
+                      </View>
+                    )}
                   </Pressable>
                 );
               })}

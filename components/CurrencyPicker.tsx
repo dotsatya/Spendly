@@ -13,6 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import cc from 'currency-codes';
 import getSymbol from 'currency-symbol-map';
 import { Check, ChevronDown, Coins, Search, X } from 'lucide-react-native';
+import { GlassSurface } from '@/components/ui/GlassSurface';
+import { RADIUS, SPACE } from '@/constants/designTokens';
 import { useThemeColors } from '@/lib/theme';
 
 export type CurrencyEntry = {
@@ -164,16 +166,8 @@ export function CurrencyPickerModal({
           }
           renderItem={({ item }) => {
             const active = item.code === selectedCode;
-            return (
-              <TouchableOpacity
-                onPress={() => {
-                  onSelect(item);
-                  setSearch('');
-                }}
-                activeOpacity={0.75}
-                className={`mb-1.5 flex-row items-center rounded-2xl border px-3.5 py-3 ${
-                  active ? 'border-foreground/25 bg-secondary' : 'border-transparent bg-background'
-                }`}>
+            const rowContent = (
+              <View className="flex-row items-center px-3.5 py-3">
                 <View
                   className={`mr-3.5 h-10 w-10 items-center justify-center rounded-full ${
                     active ? 'bg-primary' : 'bg-secondary'
@@ -196,6 +190,24 @@ export function CurrencyPickerModal({
                 </View>
 
                 {active ? <Check size={18} color={colors.foreground} strokeWidth={2.5} /> : null}
+              </View>
+            );
+
+            return (
+              <TouchableOpacity
+                onPress={() => {
+                  onSelect(item);
+                  setSearch('');
+                }}
+                activeOpacity={0.75}
+                className="mb-1.5">
+                {active ? (
+                  <GlassSurface tier="elevated" radius={RADIUS.md}>
+                    {rowContent}
+                  </GlassSurface>
+                ) : (
+                  rowContent
+                )}
               </TouchableOpacity>
             );
           }}
@@ -224,32 +236,34 @@ export default function CurrencyPicker({
 
   return (
     <>
-      <View className="rounded-2xl border border-border bg-card p-4">
-        <View className="mb-1 flex-row items-center gap-2">
-          <Coins size={18} color={colors.foreground} />
-          <Text className="text-lg font-bold text-card-foreground">Primary Currency</Text>
-        </View>
-        <Text className="mb-3.5 text-xs text-muted-foreground">
-          Choose the currency used across your dashboard and accounts.
-        </Text>
-
-        <Pressable
-          onPress={() => setModalOpen(true)}
-          className="flex-row items-center justify-between rounded-xl border border-input bg-background px-4 py-3.5 active:bg-accent">
-          <View className="flex-1 flex-row items-center gap-3">
-            <View className="h-9 w-9 items-center justify-center rounded-full bg-secondary">
-              <Text className="text-sm font-extrabold text-foreground">{current.symbol}</Text>
-            </View>
-            <View className="flex-1">
-              <Text className="text-sm font-bold text-foreground">{current.code}</Text>
-              <Text className="text-xs text-muted-foreground" numberOfLines={1}>
-                {current.name}
-              </Text>
-            </View>
+      <GlassSurface tier="elevated" radius={RADIUS.md}>
+        <View style={{ padding: SPACE.sm }}>
+          <View className="mb-1 flex-row items-center gap-2">
+            <Coins size={18} color={colors.foreground} />
+            <Text className="text-lg font-bold text-card-foreground">Primary Currency</Text>
           </View>
-          <ChevronDown size={18} color={colors.mutedForeground} />
-        </Pressable>
-      </View>
+          <Text className="mb-3.5 text-xs text-muted-foreground">
+            Choose the currency used across your dashboard and accounts.
+          </Text>
+
+          <Pressable
+            onPress={() => setModalOpen(true)}
+            className="flex-row items-center justify-between rounded-xl border border-input bg-background px-4 py-3.5 active:bg-accent">
+            <View className="flex-1 flex-row items-center gap-3">
+              <View className="h-9 w-9 items-center justify-center rounded-full bg-secondary">
+                <Text className="text-sm font-extrabold text-foreground">{current.symbol}</Text>
+              </View>
+              <View className="flex-1">
+                <Text className="text-sm font-bold text-foreground">{current.code}</Text>
+                <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+                  {current.name}
+                </Text>
+              </View>
+            </View>
+            <ChevronDown size={18} color={colors.mutedForeground} />
+          </Pressable>
+        </View>
+      </GlassSurface>
 
       <CurrencyPickerModal
         visible={modalOpen}

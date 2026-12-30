@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, Pressable, TouchableOpacity, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useThemeColors } from '@/lib/theme';
+import { useAppTheme, useThemeColors } from '@/lib/theme';
 import {
   ArrowUpRight,
   ArrowDownRight,
@@ -24,6 +24,8 @@ import { useTransactionsQuery } from '@/hooks/queries/useTransactionsQuery';
 import { useBudgetQuery } from '@/hooks/queries/useBudgetQuery';
 import { differenceInCalendarDays, endOfMonth, format, isSameMonth, subMonths } from 'date-fns';
 import { Transaction } from '@/types';
+import { AmbientHeroSurface, GlassSurface } from '@/components/ui/GlassSurface';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TABULAR_NUMS, TYPE_SCALE } from '@/constants/designTokens';
 import { getCategoryConfig } from '@/constants/categories';
 import { RefreshControl, ScrollView } from 'react-native-gesture-handler';
 import { formatPrice, getGreeting } from '@/lib/utils/utils';
@@ -68,22 +70,54 @@ const QuickActions: QuickAction[] = [
 
 function QuickActionTile({
   action,
-  iconColor,
+  lightSurface,
   onPress,
 }: {
   action: QuickAction;
-  iconColor: string;
+  lightSurface: boolean;
   onPress: () => void;
 }) {
+  const tileBorder = lightSurface ? 'rgba(12, 10, 9, 0.10)' : 'rgba(255, 255, 255, 0.12)';
+  const tileTopBorder = lightSurface ? 'rgba(255, 255, 255, 0.90)' : 'rgba(255, 255, 255, 0.22)';
+  const tileBg = lightSurface ? 'rgba(12, 10, 9, 0.05)' : 'rgba(255, 255, 255, 0.06)';
+  const badgeBorder = lightSurface ? 'rgba(12, 10, 9, 0.14)' : 'rgba(255, 255, 255, 0.16)';
+  const badgeBg = lightSurface ? 'rgba(12, 10, 9, 0.07)' : 'rgba(255, 255, 255, 0.10)';
+  const ink = lightSurface ? '#0C0A09' : '#FAFAFA';
+
   return (
     <TouchableOpacity
       activeOpacity={0.8}
       onPress={onPress}
-      className="min-h-[84px] flex-1 items-center justify-center rounded-2xl border border-background/15 dark:border-background/5 bg-background/10 px-1 py-3 active:bg-background/20">
-      <View className="mb-2 h-11 w-11 items-center justify-center rounded-full border border-background/20 dark:border-background/10 bg-background/15">
-        {React.createElement(action.icon, { size: 20, color: iconColor, strokeWidth: 2 })}
+      style={{
+        flex: 1,
+        minHeight: 80,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: RADIUS.md,
+        borderWidth: 1,
+        borderColor: tileBorder,
+        borderTopColor: tileTopBorder,
+        backgroundColor: tileBg,
+        paddingHorizontal: SPACE.xs,
+        paddingVertical: SPACE.sm,
+      }}>
+      <View
+        style={{
+          width: CONTROL_HEIGHT.compact,
+          height: CONTROL_HEIGHT.compact,
+          borderRadius: RADIUS.full,
+          borderWidth: 1,
+          borderColor: badgeBorder,
+          backgroundColor: badgeBg,
+          marginBottom: SPACE.xs,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+        {React.createElement(action.icon, { size: 18, color: ink, strokeWidth: 2 })}
       </View>
-      <Text className="text-center text-[11px] font-semibold leading-tight text-background">
+      <Text
+        style={[TYPE_SCALE.caption, { color: ink, textAlign: 'center' }]}
+        numberOfLines={1}>
         {action.label}
       </Text>
     </TouchableOpacity>
@@ -92,6 +126,15 @@ function QuickActionTile({
 
 export default function HomeTab() {
   const colors = useThemeColors(); // for icons, placeholder, switch
+  const { isDark } = useAppTheme();
+  const heroInk = isDark ? '#0C0A09' : '#FAFAFA';
+  const heroMuted = isDark ? 'rgba(12, 10, 9, 0.62)' : 'rgba(250, 250, 250, 0.65)';
+  const heroLabel = isDark ? 'rgba(12, 10, 9, 0.56)' : 'rgba(250, 250, 250, 0.60)';
+  const heroHairline = isDark ? 'rgba(12, 10, 9, 0.10)' : 'rgba(255, 255, 255, 0.10)';
+  const heroAvatarBorder = isDark ? 'rgba(12, 10, 9, 0.22)' : 'rgba(255, 255, 255, 0.28)';
+  const heroAvatarBg = isDark ? 'rgba(12, 10, 9, 0.08)' : 'rgba(255, 255, 255, 0.12)';
+  const heroIncomeColor = isDark ? '#15803D' : '#4ADE80';
+  const heroExpenseColor = isDark ? '#B91C1C' : '#F87171';
   const { user } = useUser();
   const currency = useUserStore((state) => state.currency);
 
@@ -316,22 +359,39 @@ export default function HomeTab() {
           />
         }>
         {/* ===== HEADER ===== */}
-        <View
-          className="overflow-hidden rounded-b-3xl bg-foreground"
-          style={{ paddingHorizontal: 20 }}>
+        <AmbientHeroSurface
+          idPrefix="home-hero"
+          style={{
+            borderBottomLeftRadius: RADIUS.lg,
+            borderBottomRightRadius: RADIUS.lg,
+            borderBottomWidth: 1,
+            borderColor: heroHairline,
+            paddingHorizontal: SPACE.sm,
+          }}>
           {/* Top Bar */}
-          <View className="flex-row items-center justify-between pb-5 pt-4">
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingTop: SPACE.sm,
+              paddingBottom: SPACE.sm,
+            }}>
             <View>
-              <Text className="text-[28px] font-extrabold tracking-tight text-background">
+              <Text
+                className="text-[28px] font-extrabold tracking-tight"
+                style={{ color: heroInk }}>
                 Spend<Text className="text-chart-2">ly</Text>
               </Text>
               <View className="mt-2 h-1 w-10 rounded-full bg-chart-2" />
             </View>
 
-            <View className="flex-row items-center gap-3">
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.xs }}>
               <View className="items-end">
-                <Text className="text-[11px] font-medium text-background/60">{getGreeting()}</Text>
-                <Text className="text-base font-bold text-background">
+                <Text style={[TYPE_SCALE.caption, { color: heroMuted }]}>
+                  {getGreeting()}
+                </Text>
+                <Text style={[TYPE_SCALE.body, { fontWeight: '700', color: heroInk }]}>
                   {user?.firstName ?? 'User'}
                 </Text>
               </View>
@@ -339,7 +399,15 @@ export default function HomeTab() {
               <TouchableOpacity
                 activeOpacity={0.8}
                 onPress={() => router.push('/(root)/(tabs)/profile')}
-                className="h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-background/25 bg-background">
+                style={{
+                  width: CONTROL_HEIGHT.compact,
+                  height: CONTROL_HEIGHT.compact,
+                  borderRadius: RADIUS.full,
+                  borderWidth: 1,
+                  borderColor: heroAvatarBorder,
+                  backgroundColor: heroAvatarBg,
+                }}
+                className="items-center justify-center overflow-hidden">
                 {user?.imageUrl && user.hasImage ? (
                   <Image
                     source={{ uri: user.imageUrl }}
@@ -347,50 +415,67 @@ export default function HomeTab() {
                     resizeMode="cover"
                   />
                 ) : (
-                  <Text className="text-sm font-bold text-foreground">{initials}</Text>
+                  <Text style={[TYPE_SCALE.caption, { color: heroInk }]}>{initials}</Text>
                 )}
               </TouchableOpacity>
             </View>
           </View>
 
           {/* Balance Overview */}
-          <View className="py-4">
-            <Text className="text-xs font-medium text-background/60">Total balance</Text>
+          <View style={{ paddingVertical: SPACE.sm }}>
+            <Text
+              style={[
+                TYPE_SCALE.caption,
+                { textTransform: 'uppercase', letterSpacing: 1, color: heroLabel },
+              ]}>
+              Total balance
+            </Text>
 
             <Text
-              style={{ fontVariant: ['tabular-nums'] }}
-              className="mt-0.5 text-[32px] font-extrabold tracking-tight text-background">
+              style={[
+                TYPE_SCALE.display,
+                TABULAR_NUMS,
+                { marginTop: SPACE.tight, color: heroInk },
+              ]}>
               {formatPrice(totalBalance, currency)}
             </Text>
 
             {/* Income & Expense */}
-            <View className="mt-2 flex-row items-center gap-4">
-              <View className="flex-row items-center gap-1">
-                <ArrowUpRight size={15} color="#4ADE80" />
-                <Text
-                  style={{ fontVariant: ['tabular-nums'] }}
-                  className="text-xs font-semibold text-green-400">
+            <View
+              style={{
+                marginTop: SPACE.xs,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: SPACE.sm,
+              }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.tight }}>
+                <ArrowUpRight size={16} color={heroIncomeColor} />
+                <Text style={[TYPE_SCALE.caption, TABULAR_NUMS, { color: heroIncomeColor }]}>
                   {formatPrice(monthlyIncome, currency)}
                 </Text>
               </View>
 
-              <View className="flex-row items-center gap-1">
-                <ArrowDownRight size={15} color="#F87171" />
-                <Text
-                  style={{ fontVariant: ['tabular-nums'] }}
-                  className="text-xs font-semibold text-red-400">
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.tight }}>
+                <ArrowDownRight size={16} color={heroExpenseColor} />
+                <Text style={[TYPE_SCALE.caption, TABULAR_NUMS, { color: heroExpenseColor }]}>
                   {formatPrice(monthlyExpense, currency)}
                 </Text>
               </View>
             </View>
 
             {/* Quick Actions */}
-            <View className="mt-2 flex-row gap-2.5 py-4">
+            <View
+              style={{
+                marginTop: SPACE.sm,
+                flexDirection: 'row',
+                gap: SPACE.xs,
+                paddingBottom: SPACE.xs,
+              }}>
               {QuickActions.map((action) => (
                 <QuickActionTile
                   key={action.label}
                   action={action}
-                  iconColor={colors.background}
+                  lightSurface={isDark}
                   onPress={() =>
                     router.push({
                       pathname: '/(root)/(tabs)/add-transaction',
@@ -401,28 +486,44 @@ export default function HomeTab() {
               ))}
             </View>
           </View>
-        </View>
+        </AmbientHeroSurface>
 
         {/* ===== BODY ===== */}
 
-        <View className="mt-6 gap-6" style={{ paddingHorizontal: 20 }}>
+        <View style={{ marginTop: SPACE.md, gap: SPACE.md, paddingHorizontal: SPACE.sm }}>
           {/* ===== AI ASSISTANT (slim row) ===== */}
-          <Pressable
-            onPress={() => router.push('/(root)/(tabs)/assistant')}
-            className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4 active:bg-accent">
-            <View className="h-10 w-10 items-center justify-center rounded-full bg-secondary">
-              <Sparkles size={18} color={colors.foreground} />
-            </View>
-            <View className="flex-1">
-              <Text className="text-[15px] font-semibold tracking-tight text-foreground">
-                Ask AI about your money
-              </Text>
-              <Text className="mt-0.5 text-xs text-muted-foreground">
-                Get answers on spending, savings and budgets.
-              </Text>
-            </View>
-            <ChevronRight size={18} color={colors.mutedForeground} />
-          </Pressable>
+          <GlassSurface tier="elevated" radius={RADIUS.md}>
+            <Pressable
+              onPress={() => router.push('/(root)/(tabs)/assistant')}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: SPACE.sm,
+                padding: SPACE.sm,
+              }}
+              className="active:bg-accent">
+              <View
+                style={{
+                  width: CONTROL_HEIGHT.compact,
+                  height: CONTROL_HEIGHT.compact,
+                  borderRadius: RADIUS.full,
+                }}
+                className="items-center justify-center bg-secondary">
+                <Sparkles size={18} color={colors.foreground} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[TYPE_SCALE.body, { fontWeight: '600' }]} className="text-foreground">
+                  Ask AI about your money
+                </Text>
+                <Text
+                  style={[TYPE_SCALE.caption, { marginTop: 2 }]}
+                  className="text-muted-foreground">
+                  Get answers on spending, savings and budgets.
+                </Text>
+              </View>
+              <ChevronRight size={18} color={colors.mutedForeground} />
+            </Pressable>
+          </GlassSurface>
 
           {/* ===== MONTHLY BUDGET (main card) ===== */}
           <View>
@@ -437,108 +538,114 @@ export default function HomeTab() {
                 </Pressable>
               }
             />
-            <View className="rounded-2xl border border-border bg-card p-4">
-              {hasBudget ? (
-                <>
-                  <View className="flex-row items-end justify-between">
-                    <View className="flex-row items-baseline gap-1.5">
-                      <Text
-                        style={{ fontVariant: ['tabular-nums'] }}
-                        className={`mt-1 text-[28px] font-extrabold tracking-tight ${
-                          remaining >= 0 ? 'text-foreground' : 'text-destructive'
-                        }`}>
-                        {formatPrice(Math.abs(remaining), currency)}
-                      </Text>
-                      <Text
-                        className={`text-[11px] font-semibold ${
-                          remaining >= 0 ? 'text-muted-foreground' : 'text-destructive'
-                        }`}>
-                        {remaining >= 0 ? 'Available to spend' : 'Overspent'}
-                      </Text>
+            <GlassSurface tier="elevated" radius={RADIUS.md}>
+              <View style={{ padding: SPACE.sm }}>
+                {hasBudget ? (
+                  <>
+                    <View className="flex-row items-end justify-between">
+                      <View className="flex-row items-baseline gap-1.5">
+                        <Text
+                          style={{ fontVariant: ['tabular-nums'] }}
+                          className={`mt-1 text-[28px] font-extrabold tracking-tight ${
+                            remaining >= 0 ? 'text-foreground' : 'text-destructive'
+                          }`}>
+                          {formatPrice(Math.abs(remaining), currency)}
+                        </Text>
+                        <Text
+                          className={`text-[11px] font-semibold ${
+                            remaining >= 0 ? 'text-muted-foreground' : 'text-destructive'
+                          }`}>
+                          {remaining >= 0 ? 'Available to spend' : 'Overspent'}
+                        </Text>
+                      </View>
+                      <View className="items-end pb-1">
+                        <Text className="text-xs font-medium text-muted-foreground">Spent</Text>
+                        <Text className="mt-1 text-base font-bold text-foreground">
+                          {formatPrice(monthlyExpense, currency)}
+                        </Text>
+                      </View>
                     </View>
-                    <View className="items-end pb-1">
-                      <Text className="text-xs font-medium text-muted-foreground">Spent</Text>
-                      <Text className="mt-1 text-base font-bold text-foreground">
-                        {formatPrice(monthlyExpense, currency)}
-                      </Text>
-                    </View>
-                  </View>
-                  {/* Progress */}
-                  <View className="mt-3 h-2.5 overflow-hidden rounded-full bg-secondary">
-                    <View
-                      className={`h-full rounded-full ${BUDGET_STATE[budgetState].bar}`}
-                      style={{ width: `${Math.max(spentPercent, 2)}%` }}
-                    />
-                  </View>
-
-                  <View className="mt-3 flex-row items-center justify-between">
-                    <Text className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                      Monthly budget -{' '}
-                      <Text className="font-bold text-foreground">
-                        {formatPrice(budgetAmount, currency)}
-                      </Text>
-                    </Text>
-                    <View className="flex-row items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1">
+                    {/* Progress */}
+                    <View className="mt-3 h-2.5 overflow-hidden rounded-full bg-secondary">
                       <View
-                        className={`h-1.5 w-1.5 rounded-full ${BUDGET_STATE[budgetState].bar}`}
+                        className={`h-full rounded-full ${BUDGET_STATE[budgetState].bar}`}
+                        style={{ width: `${Math.max(spentPercent, 2)}%` }}
                       />
-                      <Text className="text-[11px] font-semibold text-foreground">
-                        {BUDGET_STATE[budgetState].label} · {spentPercent}%
-                      </Text>
                     </View>
-                  </View>
 
-                  {budgetTip ? (
-                    <View
-                      className={`mt-3 flex-row items-center gap-2 rounded-xl border px-3 py-2 ${
-                        budgetTip.tone === 'over'
-                          ? 'border-destructive/30 bg-destructive/10'
-                          : budgetTip.tone === 'warn'
-                            ? 'border-chart-2/30 bg-chart-2/10'
-                            : 'border-border bg-secondary/60'
-                      }`}>
-                      <Sparkles
-                        size={13}
-                        color={
+                    <View className="mt-3 flex-row items-center justify-between">
+                      <Text className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                        Monthly budget -{' '}
+                        <Text className="font-bold text-foreground">
+                          {formatPrice(budgetAmount, currency)}
+                        </Text>
+                      </Text>
+                      <View className="flex-row items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1">
+                        <View
+                          className={`h-1.5 w-1.5 rounded-full ${BUDGET_STATE[budgetState].bar}`}
+                        />
+                        <Text className="text-[11px] font-semibold text-foreground">
+                          {BUDGET_STATE[budgetState].label} · {spentPercent}%
+                        </Text>
+                      </View>
+                    </View>
+
+                    {budgetTip ? (
+                      <View
+                        className={`mt-3 flex-row items-center gap-2 rounded-xl border px-3 py-2 ${
                           budgetTip.tone === 'over'
-                            ? colors.destructive
+                            ? 'border-destructive/30 bg-destructive/10'
                             : budgetTip.tone === 'warn'
-                              ? colors.chart2
-                              : colors.mutedForeground
-                        }
-                      />
-                      <Text
-                        className={`flex-1 text-[11px] font-medium leading-4 ${
-                          budgetTip.tone === 'over'
-                            ? 'text-destructive'
-                            : budgetTip.tone === 'warn'
-                              ? 'text-chart-2'
-                              : 'text-muted-foreground'
+                              ? 'border-chart-2/30 bg-chart-2/10'
+                              : 'border-border bg-secondary/60'
                         }`}>
-                        {budgetTip.text}
+                        <Sparkles
+                          size={13}
+                          color={
+                            budgetTip.tone === 'over'
+                              ? colors.destructive
+                              : budgetTip.tone === 'warn'
+                                ? colors.chart2
+                                : colors.mutedForeground
+                          }
+                        />
+                        <Text
+                          className={`flex-1 text-[11px] font-medium leading-4 ${
+                            budgetTip.tone === 'over'
+                              ? 'text-destructive'
+                              : budgetTip.tone === 'warn'
+                                ? 'text-chart-2'
+                                : 'text-muted-foreground'
+                          }`}>
+                          {budgetTip.text}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </>
+                ) : (
+                  <Pressable
+                    onPress={() => setBudgetModalOpen(true)}
+                    className="flex-row items-center gap-3 rounded-2xl border border-dashed border-border p-4 active:bg-accent">
+                    <View className="h-10 w-10 items-center justify-center rounded-full bg-secondary">
+                      <Target size={18} color={colors.foreground} />
+                    </View>
+                    <View className="flex-1">
+                      <Text
+                        style={[TYPE_SCALE.body, { fontWeight: '600' }]}
+                        className="text-foreground">
+                        Set a monthly budget
+                      </Text>
+                      <Text
+                        style={[TYPE_SCALE.caption, { marginTop: 2 }]}
+                        className="text-muted-foreground">
+                        See how much you can still spend this month.
                       </Text>
                     </View>
-                  ) : null}
-                </>
-              ) : (
-                <Pressable
-                  onPress={() => setBudgetModalOpen(true)}
-                  className="flex-row items-center gap-3 rounded-2xl border border-dashed border-border p-4 active:bg-accent">
-                  <View className="h-10 w-10 items-center justify-center rounded-full bg-secondary">
-                    <Target size={18} color={colors.foreground} />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-sm font-semibold text-foreground">
-                      Set a monthly budget
-                    </Text>
-                    <Text className="mt-0.5 text-xs text-muted-foreground">
-                      See how much you can still spend this month.
-                    </Text>
-                  </View>
-                  <ChevronRight size={18} color={colors.mutedForeground} />
-                </Pressable>
-              )}
-            </View>
+                    <ChevronRight size={18} color={colors.mutedForeground} />
+                  </Pressable>
+                )}
+              </View>
+            </GlassSurface>
           </View>
 
           {/* ===== SPENDING BY CATEGORY ===== */}
@@ -557,63 +664,65 @@ export default function HomeTab() {
                   </Pressable>
                 }
               />
-              <View className="rounded-2xl border border-border bg-card p-4">
-                {expensesBreakdown.length === 0 ? (
-                  <View className="items-center rounded-xl border border-dashed border-border px-4 py-8">
-                    <Text className="text-sm font-semibold text-foreground">
-                      No expenses in {categoryPeriodLabel}
-                    </Text>
-                    <Text className="mt-1 text-center text-xs text-muted-foreground">
-                      Choose another month, day, or All time to see spending.
-                    </Text>
-                  </View>
-                ) : (
-                  <View className="flex-row items-center gap-4">
-                    {/* Donut on the left */}
-                    <PieChart
-                      donut
-                      data={expensesBreakdown.map((c) => ({ value: c.amount, color: c.color }))}
-                      radius={50}
-                      innerRadius={35}
-                      innerCircleColor={colors.card}
-                      centerLabelComponent={() => (
-                        <View className="items-center" style={{ width: 62 }}>
-                          <Text className="text-[9px] text-muted-foreground">Total</Text>
-                          <Text
-                            className="text-[11px] font-bold text-foreground"
-                            numberOfLines={1}
-                            adjustsFontSizeToFit>
-                            {formatPrice(expenseTotal, currency)}
-                          </Text>
-                        </View>
-                      )}
-                    />
-
-                    {/* Categories on the right */}
-                    <View className="flex-1 gap-2">
-                      {expensesBreakdown.slice(0, 5).map((c) => (
-                        <View key={c.category} className="flex-row items-center">
-                          <View
-                            className="mr-2 h-2 w-2 rounded-full"
-                            style={{ backgroundColor: c.color }}
-                          />
-                          <Text
-                            className="flex-1 pr-2 text-xs font-medium text-foreground"
-                            numberOfLines={1}>
-                            {getCategoryConfig(c.category).label}
-                          </Text>
-                          <Text className="text-xs font-semibold text-foreground">
-                            {formatPrice(c.amount, currency)}
-                          </Text>
-                          <Text className="w-9 text-right text-[11px] text-muted-foreground">
-                            {expenseTotal > 0 ? Math.round((c.amount / expenseTotal) * 100) : 0}%
-                          </Text>
-                        </View>
-                      ))}
+              <GlassSurface tier="elevated" radius={RADIUS.md}>
+                <View style={{ padding: SPACE.sm }}>
+                  {expensesBreakdown.length === 0 ? (
+                    <View className="items-center rounded-xl border border-dashed border-border px-4 py-8">
+                      <Text className="text-sm font-semibold text-foreground">
+                        No expenses in {categoryPeriodLabel}
+                      </Text>
+                      <Text className="mt-1 text-center text-xs text-muted-foreground">
+                        Choose another month, day, or All time to see spending.
+                      </Text>
                     </View>
-                  </View>
-                )}
-              </View>
+                  ) : (
+                    <View className="flex-row items-center gap-4">
+                      {/* Donut on the left */}
+                      <PieChart
+                        donut
+                        data={expensesBreakdown.map((c) => ({ value: c.amount, color: c.color }))}
+                        radius={50}
+                        innerRadius={35}
+                        innerCircleColor={colors.card}
+                        centerLabelComponent={() => (
+                          <View className="items-center" style={{ width: 62 }}>
+                            <Text className="text-[9px] text-muted-foreground">Total</Text>
+                            <Text
+                              className="text-[11px] font-bold text-foreground"
+                              numberOfLines={1}
+                              adjustsFontSizeToFit>
+                              {formatPrice(expenseTotal, currency)}
+                            </Text>
+                          </View>
+                        )}
+                      />
+
+                      {/* Categories on the right */}
+                      <View className="flex-1 gap-2">
+                        {expensesBreakdown.slice(0, 5).map((c) => (
+                          <View key={c.category} className="flex-row items-center">
+                            <View
+                              className="mr-2 h-2 w-2 rounded-full"
+                              style={{ backgroundColor: c.color }}
+                            />
+                            <Text
+                              className="flex-1 pr-2 text-xs font-medium text-foreground"
+                              numberOfLines={1}>
+                              {getCategoryConfig(c.category).label}
+                            </Text>
+                            <Text className="text-xs font-semibold text-foreground">
+                              {formatPrice(c.amount, currency)}
+                            </Text>
+                            <Text className="w-9 text-right text-[11px] text-muted-foreground">
+                              {expenseTotal > 0 ? Math.round((c.amount / expenseTotal) * 100) : 0}%
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  )}
+                </View>
+              </GlassSurface>
             </View>
           )}
 

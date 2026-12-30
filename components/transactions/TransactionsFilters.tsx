@@ -8,6 +8,8 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react-native';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TYPE_SCALE } from '@/constants/designTokens';
 import { useThemeColors } from '@/lib/theme';
 import { Account } from '@/types';
 
@@ -30,12 +32,18 @@ export function TransactionsFilters({
   const [searchFocused, setSearchFocused] = useState(false);
 
   return (
-    <View className="pb-2">
-      {/* ===== Search ===== */}
+    <View style={{ paddingBottom: SPACE.xs }}>
+      {/* Search */}
       <View
-        style={{ marginHorizontal: 20 }}
-        className={`h-12 flex-row items-center gap-2.5 rounded-2xl border bg-muted/40 px-4 ${
-          searchFocused ? 'border-foreground' : 'border-input'
+        style={{
+          marginHorizontal: SPACE.sm,
+          height: CONTROL_HEIGHT.input,
+          borderRadius: RADIUS.md,
+          paddingHorizontal: SPACE.sm,
+          gap: SPACE.xs,
+        }}
+        className={`flex-row items-center border bg-muted/40 ${
+          searchFocused ? 'border-foreground/40' : 'border-input'
         }`}>
         <Feather name="search" size={16} color={colors.mutedForeground} />
         <TextInput
@@ -45,24 +53,26 @@ export function TransactionsFilters({
           onBlur={() => setSearchFocused(false)}
           placeholder="Search transactions"
           placeholderTextColor={colors.mutedForeground}
-          className="flex-1 text-sm text-foreground"
+          style={[TYPE_SCALE.body, { flex: 1, paddingVertical: 0 }]}
+          className="text-foreground"
         />
         {search.length > 0 && (
           <TouchableOpacity
             onPress={() => onSearchChange('')}
             hitSlop={10}
-            className="h-6 w-6 items-center justify-center rounded-full bg-muted-foreground/20">
+            style={{ width: SPACE.md, height: SPACE.md, borderRadius: RADIUS.full }}
+            className="items-center justify-center bg-muted-foreground/20">
             <Feather name="x" size={12} color={colors.foreground} />
           </TouchableOpacity>
         )}
       </View>
 
-      {/* ===== Account chips (horizontal scroll) ===== */}
+      {/* Account chips */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        className="mt-3 grow-0"
-        contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
+        style={{ marginTop: SPACE.xs, flexGrow: 0 }}
+        contentContainerStyle={{ paddingHorizontal: SPACE.sm, gap: SPACE.xs }}>
         <Chip
           label="All accounts"
           active={activeAccountId === null}
@@ -90,19 +100,41 @@ export function TypeFilterBar<T extends string>({
   activeFilter: T;
   onFilterChange: (filter: T) => void;
 }) {
+  const colors = useThemeColors();
+
   return (
-    <View className="mb-4 flex-row rounded-2xl bg-secondary p-1">
+    <View
+      style={{
+        marginBottom: SPACE.sm,
+        borderRadius: RADIUS.md,
+        padding: SPACE.tight,
+        flexDirection: 'row',
+      }}
+      className="bg-secondary">
       {filters.map((filter) => {
         const active = activeFilter === filter;
         return (
           <Pressable
             key={filter}
             onPress={() => onFilterChange(filter)}
-            className={`flex-1 items-center rounded-xl py-2.5 ${active ? 'bg-primary' : ''}`}>
+            style={{
+              flex: 1,
+              height: CONTROL_HEIGHT.compact,
+              borderRadius: RADIUS.sm + SPACE.tight,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: SPACE.tight,
+            }}
+            className={active ? 'bg-primary' : ''}>
+            {filter === 'Income' ? (
+              <ArrowUpRight size={14} color={active ? '#34D399' : colors.mutedForeground} />
+            ) : filter === 'Expense' ? (
+              <ArrowDownRight size={14} color={active ? '#F87171' : colors.mutedForeground} />
+            ) : null}
             <Text
-              className={`text-xs font-semibold ${
-                active ? 'text-primary-foreground' : 'text-muted-foreground'
-              }`}>
+              style={TYPE_SCALE.caption}
+              className={active ? 'text-primary-foreground' : 'text-muted-foreground'}>
               {filter}
             </Text>
           </Pressable>
@@ -116,13 +148,19 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
   return (
     <Pressable
       onPress={onPress}
-      className={`h-9 items-center justify-center rounded-full border px-4 ${
-        active ? 'border-foreground bg-primary' : 'border-border bg-card active:bg-accent'
+      style={{
+        height: CONTROL_HEIGHT.chip,
+        borderRadius: RADIUS.full,
+        paddingHorizontal: SPACE.sm,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+      className={`border ${
+        active ? 'border-foreground/30 bg-primary' : 'border-border bg-card active:bg-accent'
       }`}>
       <Text
-        className={`text-xs font-semibold ${
-          active ? 'text-primary-foreground' : 'text-muted-foreground'
-        }`}>
+        style={TYPE_SCALE.caption}
+        className={active ? 'text-primary-foreground' : 'text-muted-foreground'}>
         {label}
       </Text>
     </Pressable>

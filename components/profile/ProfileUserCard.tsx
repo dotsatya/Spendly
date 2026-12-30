@@ -3,13 +3,19 @@ import { View, Text, TouchableOpacity, Image, ActivityIndicator, Alert } from 'r
 import { Ionicons } from '@expo/vector-icons';
 import { useUser } from '@clerk/expo';
 import * as ImagePicker from 'expo-image-picker';
+import { AmbientHeroSurface } from '@/components/ui/GlassSurface';
+import { RADIUS, SPACE, TYPE_SCALE } from '@/constants/designTokens';
 import { suppressNextBiometricLock } from '@/lib/biometricLock';
-import { useThemeColors } from '@/lib/theme';
+import { useAppTheme } from '@/lib/theme';
 
 export default function ProfileUserCard() {
   const { user } = useUser();
-  const colors = useThemeColors();
+  const { isDark } = useAppTheme();
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+  const ink = isDark ? '#0C0A09' : '#FAFAFA';
+  const mutedInk = isDark ? 'rgba(12, 10, 9, 0.65)' : 'rgba(250, 250, 250, 0.72)';
+  const ringBorder = isDark ? 'rgba(12, 10, 9, 0.25)' : 'rgba(255, 255, 255, 0.30)';
 
   const fullName = user?.fullName || 'Spendly User';
   const email = user?.primaryEmailAddress?.emailAddress || 'No email available';
@@ -59,48 +65,78 @@ export default function ProfileUserCard() {
   };
 
   return (
-    <View className="mt-3" style={{ paddingHorizontal: 20 }}>
-      <View className="flex-row items-center rounded-3xl border border-border bg-card px-5 py-5">
-        {/* Avatar */}
-        <TouchableOpacity
-          onPress={handlePickAvatar}
-          disabled={uploadingAvatar}
-          activeOpacity={0.8}
-          className="relative">
-          {uploadingAvatar ? (
-            <View className="h-16 w-16 items-center justify-center rounded-full border-2 border-foreground/25 bg-secondary">
-              <ActivityIndicator color={colors.foreground} />
+    <View style={{ marginTop: SPACE.xs, paddingHorizontal: SPACE.sm }}>
+      <AmbientHeroSurface
+        idPrefix="profile-card"
+        style={{
+          borderRadius: RADIUS.lg,
+          borderWidth: 1,
+          borderColor: isDark ? 'rgba(12, 10, 9, 0.12)' : 'rgba(255, 255, 255, 0.12)',
+          borderTopColor: isDark ? 'rgba(255, 255, 255, 0.90)' : 'rgba(255, 255, 255, 0.22)',
+        }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', padding: SPACE.sm }}>
+          {/* Avatar */}
+          <TouchableOpacity
+            onPress={handlePickAvatar}
+            disabled={uploadingAvatar}
+            activeOpacity={0.8}
+            className="relative">
+            {uploadingAvatar ? (
+              <View
+                style={{
+                  borderWidth: 2,
+                  borderColor: ringBorder,
+                  backgroundColor: isDark ? 'rgba(12, 10, 9, 0.08)' : 'rgba(255, 255, 255, 0.10)',
+                }}
+                className="h-16 w-16 items-center justify-center rounded-full">
+                <ActivityIndicator color={ink} />
+              </View>
+            ) : user?.imageUrl && user.hasImage ? (
+              <Image
+                source={{ uri: user.imageUrl }}
+                style={{ borderWidth: 2, borderColor: ringBorder }}
+                className="h-16 w-16 rounded-full"
+              />
+            ) : (
+              <View
+                style={{
+                  borderWidth: 2,
+                  borderColor: ringBorder,
+                  backgroundColor: isDark ? 'rgba(12, 10, 9, 0.08)' : 'rgba(255, 255, 255, 0.12)',
+                }}
+                className="h-16 w-16 items-center justify-center rounded-full">
+                <Text style={[TYPE_SCALE.title, { color: ink }]}>{initials}</Text>
+              </View>
+            )}
+
+            <View
+              style={{
+                borderWidth: 1,
+                borderColor: ringBorder,
+                backgroundColor: isDark ? '#F4F4F6' : '#141416',
+              }}
+              className="absolute bottom-0 right-0 h-6 w-6 items-center justify-center rounded-full">
+              <Ionicons name="camera" size={12} color={ink} />
             </View>
-          ) : user?.imageUrl && user.hasImage ? (
-            <Image
-              source={{ uri: user.imageUrl }}
-              className="h-16 w-16 rounded-full border-2 border-foreground/25"
-            />
-          ) : (
-            <View className="h-16 w-16 items-center justify-center rounded-full border-2 border-foreground/25 bg-secondary">
-              <Text className="text-xl font-bold text-foreground">{initials}</Text>
-            </View>
-          )}
+          </TouchableOpacity>
 
-          <View className="absolute bottom-0 right-0 h-6 w-6 items-center justify-center rounded-full border border-border bg-background">
-            <Ionicons name="camera" size={11} color={colors.foreground} />
-          </View>
-        </TouchableOpacity>
-
-        {/* User Details */}
-        <View className="ml-4 flex-1">
-          <Text numberOfLines={1} className="text-lg font-bold tracking-tight text-foreground">
-            {fullName}
-          </Text>
-
-          <View className="mt-1 flex-row items-center">
-            <Ionicons name="mail-outline" size={13} color={colors.mutedForeground} />
-            <Text numberOfLines={1} className="ml-1.5 flex-1 text-sm text-muted-foreground">
-              {email}
+          {/* User Details */}
+          <View style={{ marginLeft: SPACE.sm, flex: 1 }}>
+            <Text numberOfLines={1} style={[TYPE_SCALE.title, { color: ink }]}>
+              {fullName}
             </Text>
+
+            <View style={{ marginTop: SPACE.tight, flexDirection: 'row', alignItems: 'center' }}>
+              <Ionicons name="mail-outline" size={14} color={mutedInk} />
+              <Text
+                numberOfLines={1}
+                style={[TYPE_SCALE.caption, { marginLeft: SPACE.tight, flex: 1, color: mutedInk }]}>
+                {email}
+              </Text>
+            </View>
           </View>
         </View>
-      </View>
+      </AmbientHeroSurface>
     </View>
   );
 }
