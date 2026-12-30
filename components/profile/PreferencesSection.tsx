@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Alert, Switch, Text, View } from 'react-native';
 import { useUser } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';

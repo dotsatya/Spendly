@@ -1,4 +1,3 @@
-import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Stack, Redirect } from 'expo-router';
 import { useAuth } from '@clerk/expo';

@@ -79,8 +79,8 @@ function QuickActionTile({
     <TouchableOpacity
       activeOpacity={0.8}
       onPress={onPress}
-      className="min-h-[84px] flex-1 items-center justify-center rounded-2xl border border-background/15 bg-background/10 px-1 py-3 active:bg-background/20">
-      <View className="mb-2 h-11 w-11 items-center justify-center rounded-full border border-background/20 bg-background/15">
+      className="min-h-[84px] flex-1 items-center justify-center rounded-2xl border border-background/15 dark:border-background/5 bg-background/10 px-1 py-3 active:bg-background/20">
+      <View className="mb-2 h-11 w-11 items-center justify-center rounded-full border border-background/20 dark:border-background/10 bg-background/15">
         {React.createElement(action.icon, { size: 20, color: iconColor, strokeWidth: 2 })}
       </View>
       <Text className="text-center text-[11px] font-semibold leading-tight text-background">
@@ -325,14 +325,12 @@ export default function HomeTab() {
               <Text className="text-[28px] font-extrabold tracking-tight text-background">
                 Spend<Text className="text-chart-2">ly</Text>
               </Text>
-              <View className="mt-2 h-1 w-10 rounded-full bg-chart-2/60" />
+              <View className="mt-2 h-1 w-10 rounded-full bg-chart-2" />
             </View>
 
             <View className="flex-row items-center gap-3">
               <View className="items-end">
-                <Text className="text-[11px] font-medium text-background/60">
-                  {getGreeting()}
-                </Text>
+                <Text className="text-[11px] font-medium text-background/60">{getGreeting()}</Text>
                 <Text className="text-base font-bold text-background">
                   {user?.firstName ?? 'User'}
                 </Text>

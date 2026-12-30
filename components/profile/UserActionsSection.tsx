@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import { useAuth, useUser } from '@clerk/expo';
 import { useRouter } from 'expo-router';

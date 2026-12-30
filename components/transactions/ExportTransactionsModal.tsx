@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Text, ToastAndroid } from 'react-native';
 import { startOfDay, subDays } from 'date-fns';
 import { Calendar } from 'lucide-react-native';

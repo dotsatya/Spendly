@@ -1,6 +1,6 @@
 import { SupabaseClient } from '@supabase/supabase-js';
 
-export type ActivityEmailPayload =
+type ActivityEmailPayload =
   | {
       event: 'transaction_added';
       type: 'INCOME' | 'EXPENSE';

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, TouchableOpacity, Image, ActivityIndicator, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useUser } from '@clerk/expo';
@@ -68,16 +68,16 @@ export default function ProfileUserCard() {
           activeOpacity={0.8}
           className="relative">
           {uploadingAvatar ? (
-            <View className="h-16 w-16 items-center justify-center rounded-full border border-border bg-secondary">
+            <View className="h-16 w-16 items-center justify-center rounded-full border-2 border-foreground/25 bg-secondary">
               <ActivityIndicator color={colors.foreground} />
             </View>
           ) : user?.imageUrl && user.hasImage ? (
             <Image
               source={{ uri: user.imageUrl }}
-              className="h-16 w-16 rounded-full border border-border"
+              className="h-16 w-16 rounded-full border-2 border-foreground/25"
             />
           ) : (
-            <View className="h-16 w-16 items-center justify-center rounded-full bg-secondary">
+            <View className="h-16 w-16 items-center justify-center rounded-full border-2 border-foreground/25 bg-secondary">
               <Text className="text-xl font-bold text-foreground">{initials}</Text>
             </View>
           )}

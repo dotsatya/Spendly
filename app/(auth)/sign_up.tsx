@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   View,
   Text,
@@ -216,8 +216,7 @@ export default function SignUpScreen() {
             <Text className="mt-1 text-xs font-medium text-muted-foreground">
               Track your spending. Own your savings.
             </Text>
-
-            <View className="mt-2.5 h-1 w-10 rounded-full bg-chart-2" />
+            <View className="mt-2 h-1 w-10 rounded-full bg-chart-2" />
           </View>
 
           {!isVerifying ? (

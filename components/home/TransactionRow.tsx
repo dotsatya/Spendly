@@ -34,7 +34,7 @@ function formatTxSubLabel(tx: Transaction, categoryLabel: string, showDate: bool
   return `${categoryLabel} · ${datePart}`;
 }
 
-export type TransactionDateGroup = {
+type TransactionDateGroup = {
   key: string;
   label: string;
   totalAmount: number;

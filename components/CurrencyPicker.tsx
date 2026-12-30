@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import cc from 'currency-codes';
 import getSymbol from 'currency-symbol-map';
 import { Check, ChevronDown, Coins, Search, X } from 'lucide-react-native';
@@ -67,19 +67,24 @@ export function CurrencyPickerModal({
   onClose: () => void;
 }) {
   const colors = useThemeColors();
+  const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
   const [focused, setFocused] = useState(false);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return ALL_CURRENCIES;
+    if (!q) {
+      const selected = ALL_CURRENCIES.find((c) => c.code === selectedCode);
+      if (!selected) return ALL_CURRENCIES;
+      return [selected, ...ALL_CURRENCIES.filter((c) => c.code !== selectedCode)];
+    }
     return ALL_CURRENCIES.filter(
       (c) =>
         c.code.toLowerCase().includes(q) ||
         c.name.toLowerCase().includes(q) ||
         c.symbol.toLowerCase().includes(q)
     );
-  }, [search]);
+  }, [search, selectedCode]);
 
   const handleClose = () => {
     setSearch('');
@@ -92,11 +97,15 @@ export function CurrencyPickerModal({
       animationType="slide"
       presentationStyle="pageSheet"
       onRequestClose={handleClose}>
-      <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
+      <View
+        className="flex-1 bg-background"
+        style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
         {/* Header */}
-        <View className="flex-row items-center justify-between border-b border-border px-5 pb-3 pt-4">
+        <View
+          className="flex-row items-center justify-between border-b border-border pb-3 pt-4"
+          style={{ paddingHorizontal: 20 }}>
           <View>
-            <Text className="text-xl font-extrabold tracking-tight text-foreground">
+            <Text className="text-2xl font-extrabold tracking-tight text-foreground">
               Select Currency
             </Text>
             <Text className="mt-0.5 text-xs text-muted-foreground">
@@ -112,10 +121,10 @@ export function CurrencyPickerModal({
         </View>
 
         {/* Search */}
-        <View className="px-5 py-3">
+        <View className="py-3" style={{ paddingHorizontal: 20 }}>
           <View
             className={`h-12 flex-row items-center gap-2.5 rounded-2xl border bg-muted/40 px-4 ${
-              focused ? 'border-chart-2' : 'border-input'
+              focused ? 'border-foreground/40' : 'border-input'
             }`}>
             <Search size={16} color={colors.mutedForeground} />
             <TextInput
@@ -162,26 +171,23 @@ export function CurrencyPickerModal({
                   setSearch('');
                 }}
                 activeOpacity={0.75}
-                className={`mb-2 flex-row items-center rounded-2xl border px-4 py-3.5 ${
-                  active ? 'border-chart-2 bg-chart-2/10' : 'border-border bg-card'
+                className={`mb-1.5 flex-row items-center rounded-2xl border px-3.5 py-3 ${
+                  active ? 'border-foreground/25 bg-secondary' : 'border-transparent bg-background'
                 }`}>
                 <View
-                  className={`mr-3 h-10 w-10 items-center justify-center rounded-full border ${
-                    active ? 'border-chart-2/40 bg-chart-2/15' : 'border-border bg-background'
+                  className={`mr-3.5 h-10 w-10 items-center justify-center rounded-full ${
+                    active ? 'bg-primary' : 'bg-secondary'
                   }`}>
                   <Text
                     className={`text-sm font-bold ${
-                      active ? 'text-chart-2' : 'text-foreground'
+                      active ? 'text-primary-foreground' : 'text-foreground'
                     }`}>
                     {item.symbol}
                   </Text>
                 </View>
 
                 <View className="flex-1 pr-2">
-                  <Text
-                    className={`text-sm font-bold ${
-                      active ? 'text-chart-2' : 'text-foreground'
-                    }`}>
+                  <Text className="text-[15px] font-semibold tracking-tight text-foreground">
                     {item.code}
                   </Text>
                   <Text className="mt-0.5 text-xs text-muted-foreground" numberOfLines={1}>
@@ -189,13 +195,13 @@ export function CurrencyPickerModal({
                   </Text>
                 </View>
 
-                {active ? <Check size={18} color={colors.chart2} strokeWidth={2.5} /> : null}
+                {active ? <Check size={18} color={colors.foreground} strokeWidth={2.5} /> : null}
               </TouchableOpacity>
             );
           }}
           />
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 }
@@ -220,7 +226,7 @@ export default function CurrencyPicker({
     <>
       <View className="rounded-2xl border border-border bg-card p-4">
         <View className="mb-1 flex-row items-center gap-2">
-          <Coins size={18} color={colors.chart2} />
+          <Coins size={18} color={colors.foreground} />
           <Text className="text-lg font-bold text-card-foreground">Primary Currency</Text>
         </View>
         <Text className="mb-3.5 text-xs text-muted-foreground">
@@ -231,8 +237,8 @@ export default function CurrencyPicker({
           onPress={() => setModalOpen(true)}
           className="flex-row items-center justify-between rounded-xl border border-input bg-background px-4 py-3.5 active:bg-accent">
           <View className="flex-1 flex-row items-center gap-3">
-            <View className="h-9 w-9 items-center justify-center rounded-full bg-chart-2/15">
-              <Text className="text-sm font-extrabold text-chart-2">{current.symbol}</Text>
+            <View className="h-9 w-9 items-center justify-center rounded-full bg-secondary">
+              <Text className="text-sm font-extrabold text-foreground">{current.symbol}</Text>
             </View>
             <View className="flex-1">
               <Text className="text-sm font-bold text-foreground">{current.code}</Text>
