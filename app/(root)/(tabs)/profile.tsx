@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -13,7 +12,7 @@ export default function ProfileTab() {
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
         {/* TITLE */}
-        <View className="px-5 pb-3 pt-4">
+        <View className="pb-3 pt-4" style={{ paddingHorizontal: 20 }}>
           <Text className="text-2xl font-extrabold tracking-tight text-foreground">Profile</Text>
         </View>
 

@@ -1,3 +1,5 @@
+import React from 'react';
+import { CategoryIconGlyph } from '@/components/CategoryIconGlyph';
 import { getCategoryConfig } from '@/constants/categories';
 import { Transaction } from '@/lib/services/transactions';
 import { useThemeColors } from '@/lib/theme';
@@ -15,52 +17,126 @@ const AI_INPUT_ICON: Partial<
   VOICE: 'mic',
 };
 
-function formatTxDate(dateString: string): string {
+function formatGroupDateLabel(dateString: string): string {
   const d = new Date(dateString);
-  if (Number.isNaN(d.getTime())) return '';
-  if (isToday(d)) return 'Today';
-  if (isYesterday(d)) return 'Yesterday';
-  return format(d, 'd MMM');
+  if (Number.isNaN(d.getTime())) return 'UNKNOWN';
+  if (isToday(d)) return 'TODAY';
+  if (isYesterday(d)) return 'YESTERDAY';
+  return format(d, 'EEE, MMM d').toUpperCase();
 }
 
-export function TransactionRow({ tx, onDelete }: { tx: Transaction; onDelete?: () => void }) {
+function formatTxSubLabel(tx: Transaction, categoryLabel: string, showDate: boolean): string {
+  const d = new Date(tx.date);
+  if (!showDate || Number.isNaN(d.getTime())) {
+    return categoryLabel;
+  }
+  const datePart = isToday(d) ? 'Today' : isYesterday(d) ? 'Yesterday' : format(d, 'd MMM');
+  return `${categoryLabel} · ${datePart}`;
+}
+
+type TransactionDateGroup = {
+  key: string;
+  label: string;
+  totalAmount: number;
+  items: Transaction[];
+};
+
+/** Groups transactions by calendar day while preserving their incoming order. */
+export function groupTransactionsByDate(transactions: Transaction[]): TransactionDateGroup[] {
+  const groups: TransactionDateGroup[] = [];
+  const byKey = new Map<string, TransactionDateGroup>();
+
+  for (const tx of transactions) {
+    const d = new Date(tx.date);
+    const key = Number.isNaN(d.getTime()) ? 'unknown' : format(d, 'yyyy-MM-dd');
+    let group = byKey.get(key);
+    if (!group) {
+      group = {
+        key,
+        label: formatGroupDateLabel(tx.date),
+        totalAmount: 0,
+        items: [],
+      };
+      byKey.set(key, group);
+      groups.push(group);
+    }
+    group.items.push(tx);
+    group.totalAmount += tx.type === 'INCOME' ? tx.amount : -tx.amount;
+  }
+
+  return groups;
+}
+
+export function TransactionDateHeader({
+  label,
+  totalAmount,
+}: {
+  label: string;
+  totalAmount: number;
+}) {
+  const currency = useUserStore((state) => state.currency);
+  const absTotal = Math.abs(totalAmount);
+  const prefix = totalAmount > 0 ? '+' : totalAmount < 0 ? '-' : '';
+
+  return (
+    <View className="flex-row items-center justify-between px-1 pb-2 pt-4">
+      <Text className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </Text>
+      <Text
+        style={{ fontVariant: ['tabular-nums'] }}
+        className="text-[11px] font-semibold tracking-wide text-muted-foreground">
+        {prefix}
+        {formatPrice(absTotal, currency)}
+      </Text>
+    </View>
+  );
+}
+
+export const TransactionRow = React.memo(function TransactionRow({
+  tx,
+  onDelete,
+  showDate = false,
+}: {
+  tx: Transaction;
+  onDelete?: () => void;
+  showDate?: boolean;
+}) {
   const colors = useThemeColors();
   const currency = useUserStore((state) => state.currency);
 
   const config = getCategoryConfig(tx.category);
   const isIncome = tx.type === 'INCOME';
   const aiIcon = AI_INPUT_ICON[tx.input_method];
-  const dateLabel = formatTxDate(tx.date);
+  const subLabel = formatTxSubLabel(tx, config.label, showDate);
 
   const row = (
-    <View className="flex-row items-center rounded-2xl border border-border bg-card px-4 py-3.5">
-      {/* Squircle category emblem */}
+    <View className="flex-row items-center bg-background py-3 pl-2 pr-1">
+      {/* Monochrome circular icon badge */}
       <View className="relative mr-3.5">
-        <View
-          className="h-11 w-11 items-center justify-center rounded-xl"
-          style={{
-            backgroundColor: `${config.color}14`,
-            borderWidth: 1,
-            borderColor: `${config.color}28`,
-          }}>
-          <Text className="text-lg">{config.icon}</Text>
+        <View className="h-10 w-10 items-center justify-center rounded-full bg-secondary">
+          <CategoryIconGlyph
+            category={tx.category}
+            size={18}
+            color={colors.mutedForeground}
+            strokeWidth={1.9}
+          />
         </View>
         {aiIcon ? (
-          <View className="absolute -bottom-1 -right-1 h-4 w-4 items-center justify-center rounded-full border border-border bg-background">
-            <Feather name={aiIcon} size={9} color={colors.chart2} />
+          <View className="absolute -bottom-0.5 -right-0.5 h-4 w-4 items-center justify-center rounded-full border border-border bg-background">
+            <Feather name={aiIcon} size={8} color={colors.foreground} />
           </View>
         ) : null}
       </View>
 
-      {/* Title & subtle category metadata */}
+      {/* Title & subtle metadata */}
       <View className="flex-1 pr-3">
-        <Text className="text-[15px] font-semibold tracking-tight text-foreground" numberOfLines={1}>
+        <Text className="text-[15px] font-medium tracking-tight text-foreground" numberOfLines={1}>
           {tx.description || config.label}
         </Text>
-        <View className="mt-1 flex-row items-center gap-1.5">
-          <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: config.color }} />
-          <Text className="text-xs font-medium text-muted-foreground" numberOfLines={1}>
-            {config.label}
+        <View className="mt-0.5 flex-row items-center gap-1.5">
+          <Text className="text-xs font-normal text-muted-foreground" numberOfLines={1}>
+            {subLabel}
           </Text>
           {tx.is_flagged ? (
             <View className="ml-1 flex-row items-center gap-1">
@@ -71,41 +147,41 @@ export function TransactionRow({ tx, onDelete }: { tx: Transaction; onDelete?: (
         </View>
       </View>
 
-      {/* Amount & date */}
+      {/* Amount */}
       <View className="items-end">
         <Text
           style={{ fontVariant: ['tabular-nums'] }}
-          className={`text-[15px] font-bold tracking-tight ${
-            isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground'
+          className={`text-[15px] font-semibold tracking-tight ${
+            isIncome
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-red-500 dark:text-red-400'
           }`}>
           {isIncome ? '+' : '-'}
           {formatPrice(tx.amount, currency)}
         </Text>
-        {dateLabel ? (
-          <Text className="mt-1 text-[11px] font-medium text-muted-foreground">{dateLabel}</Text>
-        ) : null}
       </View>
     </View>
   );
 
   if (!onDelete) {
-    return <View className="mb-2.5">{row}</View>;
+    return row;
   }
 
   return (
-    <View className="mb-2.5">
-      <Swipeable
-        overshootRight={false}
-        renderRightActions={() => (
-          <TouchableOpacity
-            onPress={onDelete}
-            activeOpacity={0.85}
-            className="ml-2 w-16 items-center justify-center rounded-2xl bg-destructive">
-            <Feather name="trash-2" size={18} color="#FFFFFF" />
-          </TouchableOpacity>
-        )}>
-        {row}
-      </Swipeable>
-    </View>
+    <Swipeable
+      overshootRight={false}
+      dragOffsetFromRight={-28}
+      dragOffsetFromLeft={9999}
+      rightThreshold={40}
+      renderRightActions={() => (
+        <TouchableOpacity
+          onPress={onDelete}
+          activeOpacity={0.85}
+          className="ml-2 my-1 w-16 items-center justify-center rounded-xl bg-destructive">
+          <Feather name="trash-2" size={18} color="#FFFFFF" />
+        </TouchableOpacity>
+      )}>
+      {row}
+    </Swipeable>
   );
-}
+});

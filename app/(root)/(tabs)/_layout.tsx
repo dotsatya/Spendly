@@ -113,7 +113,11 @@ export default function TabLayout() {
             <TabIconWrap focused={focused} indicatorColor={navColors.indicator}>
               <View
                 className="h-6 w-6 items-center justify-center overflow-hidden rounded-full"
-                style={{ backgroundColor: themeColors.foreground }}>
+                style={{
+                  backgroundColor: themeColors.foreground,
+                  borderWidth: focused ? 2 : 0,
+                  borderColor: themeColors.foreground,
+                }}>
                 {user?.imageUrl && user.hasImage ? (
                   <Image
                     source={{ uri: user.imageUrl }}

@@ -1,9 +1,10 @@
 import { useSupabase } from '@/hooks/useSupabase';
 import { useUserStore } from '@/store/userStore';
-import { useUser } from '@clerk/expo';
+import { useAuth, useUser } from '@clerk/expo';
 import { useCallback, useEffect } from 'react';
 
 export const useUserSync = () => {
+  const { isLoaded, isSignedIn } = useAuth();
   const { user } = useUser();
   const setCurrency = useUserStore((state) => state.setCurrency);
   const setNeedsOnboarding = useUserStore((state) => state.setNeedsOnboarding);
@@ -12,7 +13,7 @@ export const useUserSync = () => {
   const authSupabase = useSupabase();
 
   const syncUser = useCallback(async () => {
-    if (!user) {
+    if (!isLoaded || !isSignedIn || !user) {
       setNeedsOnboarding(null);
       setSyncError(null);
       return;
@@ -94,7 +95,7 @@ export const useUserSync = () => {
       const msg = e instanceof Error ? e.message : 'An unexpected error occurred during sync';
       setSyncError(msg);
     }
-  }, [user, authSupabase, setCurrency, setNeedsOnboarding, setSyncError]);
+  }, [isLoaded, isSignedIn, user, authSupabase, setCurrency, setNeedsOnboarding, setSyncError]);
 
   useEffect(() => {
     syncUser();

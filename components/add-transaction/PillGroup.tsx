@@ -26,18 +26,20 @@ export function PillGroup<T extends string>({
           <Pressable
             key={option.key}
             onPress={() => onChange(option.key)}
-            className={`flex-row items-center gap-1.5 rounded-full border px-3.5 py-2 ${
-              active ? 'border-chart-2 bg-chart-2/15' : 'border-border bg-card active:bg-accent'
+            className={`h-9 flex-row items-center justify-center gap-1.5 rounded-full border px-4 ${
+              active ? 'border-foreground bg-primary' : 'border-border bg-card active:bg-accent'
             }`}>
             {option.icon ? <Text className="text-sm">{option.icon}</Text> : null}
             <Text
-              className={`text-xs font-semibold ${active ? 'text-chart-2' : 'text-foreground'}`}>
+              className={`text-xs font-semibold ${
+                active ? 'text-primary-foreground' : 'text-muted-foreground'
+              }`}>
               {option.label}
             </Text>
             {option.sublabel ? (
               <Text
                 className={`text-[11px] font-medium ${
-                  active ? 'text-chart-2/80' : 'text-muted-foreground'
+                  active ? 'text-primary-foreground/75' : 'text-muted-foreground'
                 }`}>
                 · {option.sublabel}
               </Text>

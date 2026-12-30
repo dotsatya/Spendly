@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   View,
   Text,
@@ -16,7 +16,7 @@ import { useSignIn } from '@clerk/expo';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AuthDivider, GoogleSignInButton } from '@/components/GoogleSignInButton';
-import { SignInFormValues, signInSchema } from '@/lib/schemas/auth';
+import { formatClerkAuthError, SignInFormValues, signInSchema } from '@/lib/schemas/auth';
 import { useThemeColors } from '@/lib/theme';
 
 export default function SignIn() {
@@ -50,7 +50,7 @@ export default function SignIn() {
       });
 
       if (error) {
-        setAuthError(error.message);
+        setAuthError(formatClerkAuthError(error, 'Unable to sign in. Please try again.'));
         return;
       }
 
@@ -74,9 +74,7 @@ export default function SignIn() {
     } catch (error: unknown) {
       console.error('Sign in error:', error);
 
-      setAuthError(
-        error instanceof Error ? error.message : 'Something went wrong. Please try again.'
-      );
+      setAuthError(formatClerkAuthError(error, 'Something went wrong. Please try again.'));
     }
   };
 
@@ -241,20 +239,18 @@ export default function SignIn() {
               </TouchableOpacity>
 
               {/* ERROR + FORGOT PASSWORD */}
-              <View className="min-h-[40px] flex-row items-center justify-between gap-2">
-                <View className="flex-1 pr-2">
-                  {authError ? (
-                    <Text className="text-xs leading-5 text-destructive" numberOfLines={2}>
-                      {authError}
-                    </Text>
-                  ) : null}
+              {authError ? (
+                <View className="rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5">
+                  <Text className="text-xs leading-5 text-destructive">{authError}</Text>
                 </View>
+              ) : null}
 
+              <View className="flex-row items-center justify-end">
                 <TouchableOpacity
                   onPress={handleForgotPassword}
                   activeOpacity={0.7}
-                  className="py-2">
-                  <Text className="whitespace-nowrap text-sm font-semibold text-primary">
+                  className="py-1">
+                  <Text className="text-sm font-semibold text-primary">
                     Forgot password?
                   </Text>
                 </TouchableOpacity>

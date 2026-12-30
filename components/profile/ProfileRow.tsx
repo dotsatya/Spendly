@@ -44,11 +44,11 @@ export default function ProfileRow({
         borderBottom ? 'border-b border-border' : ''
       } ${disabled || loading ? 'opacity-50' : ''}`}>
       <View className="flex-1 flex-row items-center pr-3">
-        <View className="mr-3 h-8 w-8 items-center justify-center rounded-full border border-border bg-background">
+        <View className="mr-3 h-9 w-9 items-center justify-center rounded-full bg-secondary">
           <Ionicons
             name={icon}
             size={16}
-            color={destructive ? colors.destructive : colors.foreground}
+            color={destructive ? colors.destructive : colors.mutedForeground}
           />
         </View>
 
@@ -68,8 +68,8 @@ export default function ProfileRow({
                 onEdit();
               }}
               hitSlop={8}
-              className="ml-2 h-6 w-6 items-center justify-center rounded-full bg-chart-2/10 active:bg-chart-2/20">
-              <Pencil size={11} color={colors.chart2} strokeWidth={2.4} />
+              className="ml-2 h-6 w-6 items-center justify-center rounded-full bg-secondary active:bg-accent">
+              <Pencil size={11} color={colors.foreground} strokeWidth={2.2} />
             </Pressable>
           ) : null}
         </View>

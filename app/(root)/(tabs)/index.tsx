@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, Pressable, TouchableOpacity, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '@/lib/theme';
@@ -28,7 +28,11 @@ import { getCategoryConfig } from '@/constants/categories';
 import { RefreshControl, ScrollView } from 'react-native-gesture-handler';
 import { formatPrice, getGreeting } from '@/lib/utils/utils';
 import { PieChart } from 'react-native-gifted-charts';
-import { TransactionRow } from '@/components/home/TransactionRow';
+import {
+  TransactionDateHeader,
+  TransactionRow,
+  groupTransactionsByDate,
+} from '@/components/home/TransactionRow';
 import { BudgetModal } from '@/components/home/BudgetModal';
 import SectionHeader from '@/components/SectionHeader';
 import {
@@ -42,37 +46,49 @@ type QuickAction = {
   icon: LucideIcon;
   label: string;
   action: string;
-  color: string;
-  borderColor: string;
-  bgColor: string;
 };
 
 const QuickActions: QuickAction[] = [
   {
     icon: Camera,
-    label: 'AI Receipt Scan',
+    label: 'Scan Receipt',
     action: 'Scan',
-    color: '#38BDF8',
-    borderColor: 'border-sky-400/30',
-    bgColor: 'bg-sky-500/20',
   },
   {
     icon: Mic,
     label: 'Voice Entry',
     action: 'Talk',
-    color: '#FB923C',
-    borderColor: 'border-amber-400/30',
-    bgColor: 'bg-amber-500/20',
   },
   {
     icon: Plus,
     label: 'Manual Entry',
     action: 'Add',
-    color: '#34D399',
-    borderColor: 'border-emerald-400/30',
-    bgColor: 'bg-emerald-500/20',
   },
 ];
+
+function QuickActionTile({
+  action,
+  iconColor,
+  onPress,
+}: {
+  action: QuickAction;
+  iconColor: string;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity
+      activeOpacity={0.8}
+      onPress={onPress}
+      className="min-h-[84px] flex-1 items-center justify-center rounded-2xl border border-background/15 dark:border-background/5 bg-background/10 px-1 py-3 active:bg-background/20">
+      <View className="mb-2 h-11 w-11 items-center justify-center rounded-full border border-background/20 dark:border-background/10 bg-background/15">
+        {React.createElement(action.icon, { size: 20, color: iconColor, strokeWidth: 2 })}
+      </View>
+      <Text className="text-center text-[11px] font-semibold leading-tight text-background">
+        {action.label}
+      </Text>
+    </TouchableOpacity>
+  );
+}
 
 export default function HomeTab() {
   const colors = useThemeColors(); // for icons, placeholder, switch
@@ -205,9 +221,7 @@ export default function HomeTab() {
   }, [monthTransactions]);
 
   const budgetNeedsMonthReview =
-    hasBudget &&
-    !!budget?.updated_at &&
-    !isSameMonth(new Date(budget.updated_at), now);
+    hasBudget && !!budget?.updated_at && !isSameMonth(new Date(budget.updated_at), now);
 
   const budgetTip: { text: string; tone: 'info' | 'warn' | 'over' } | null = useMemo(() => {
     if (!hasBudget) return null;
@@ -292,34 +306,40 @@ export default function HomeTab() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 24 }}
-        refreshControl={<RefreshControl refreshing={refetching} onRefresh={onRefresh} />}>
+        refreshControl={
+          <RefreshControl
+            refreshing={refetching}
+            onRefresh={onRefresh}
+            tintColor={colors.foreground}
+            colors={[colors.foreground]}
+            progressBackgroundColor={colors.popover}
+          />
+        }>
         {/* ===== HEADER ===== */}
-
-        <View className="overflow-hidden rounded-b-3xl bg-foreground px-5">
-          {/* Header */}
-          <View className="flex-row items-center justify-between  pb-5 pt-4">
-            {/* App Logo */}
+        <View
+          className="overflow-hidden rounded-b-3xl bg-foreground"
+          style={{ paddingHorizontal: 20 }}>
+          {/* Top Bar */}
+          <View className="flex-row items-center justify-between pb-5 pt-4">
             <View>
               <Text className="text-[28px] font-extrabold tracking-tight text-background">
                 Spend<Text className="text-chart-2">ly</Text>
               </Text>
-              <View className="mt-2.5 h-1 w-10 rounded-full bg-chart-2" />
+              <View className="mt-2 h-1 w-10 rounded-full bg-chart-2" />
             </View>
-
-            {/* Greeting + Profile */}
 
             <View className="flex-row items-center gap-3">
               <View className="items-end">
                 <Text className="text-[11px] font-medium text-background/60">{getGreeting()}</Text>
-
-                <Text className="text-lg font-bold text-chart-2">{user?.firstName ?? 'User'}</Text>
+                <Text className="text-base font-bold text-background">
+                  {user?.firstName ?? 'User'}
+                </Text>
               </View>
 
-              {/* Avatar */}
               <TouchableOpacity
                 activeOpacity={0.8}
                 onPress={() => router.push('/(root)/(tabs)/profile')}
-                className="h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-background/25 bg-background">
+                className="h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-background/25 bg-background">
                 {user?.imageUrl && user.hasImage ? (
                   <Image
                     source={{ uri: user.imageUrl }}
@@ -334,12 +354,12 @@ export default function HomeTab() {
           </View>
 
           {/* Balance Overview */}
-          <View className=" py-5">
-            <Text className="text-xs font-medium text-background/50">Total balance</Text>
+          <View className="py-4">
+            <Text className="text-xs font-medium text-background/60">Total balance</Text>
 
             <Text
               style={{ fontVariant: ['tabular-nums'] }}
-              className="text-[32px] font-extrabold tracking-tight text-background">
+              className="mt-0.5 text-[32px] font-extrabold tracking-tight text-background">
               {formatPrice(totalBalance, currency)}
             </Text>
 
@@ -347,14 +367,18 @@ export default function HomeTab() {
             <View className="mt-2 flex-row items-center gap-4">
               <View className="flex-row items-center gap-1">
                 <ArrowUpRight size={15} color="#4ADE80" />
-                <Text className="text-xs font-semibold text-green-400">
+                <Text
+                  style={{ fontVariant: ['tabular-nums'] }}
+                  className="text-xs font-semibold text-green-400">
                   {formatPrice(monthlyIncome, currency)}
                 </Text>
               </View>
 
               <View className="flex-row items-center gap-1">
                 <ArrowDownRight size={15} color="#F87171" />
-                <Text className="text-xs font-semibold text-red-400">
+                <Text
+                  style={{ fontVariant: ['tabular-nums'] }}
+                  className="text-xs font-semibold text-red-400">
                   {formatPrice(monthlyExpense, currency)}
                 </Text>
               </View>
@@ -362,44 +386,32 @@ export default function HomeTab() {
 
             {/* Quick Actions */}
             <View className="mt-2 flex-row gap-2.5 py-4">
-              {QuickActions.map((action) => {
-                const Icon = action.icon;
-
-                return (
-                  <TouchableOpacity
-                    key={action.label}
-                    activeOpacity={0.8}
-                    onPress={() =>
-                      router.push({
-                        pathname: '/(root)/(tabs)/add-transaction',
-                        params: { action: action.action },
-                      })
-                    }
-                    className="min-h-[84px] flex-1 items-center justify-center rounded-2xl border border-muted-foreground/20 bg-muted-foreground/15 px-1 py-3 active:bg-background/20 ">
-                    <View
-                      className={`mb-2 h-11 w-11 items-center justify-center rounded-full border ${action.borderColor} ${action.bgColor}`}>
-                      <Icon size={20} color={action.color} strokeWidth={2.2} />
-                    </View>
-
-                    <Text className="text-center text-[11px] font-semibold leading-tight text-background">
-                      {action.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+              {QuickActions.map((action) => (
+                <QuickActionTile
+                  key={action.label}
+                  action={action}
+                  iconColor={colors.background}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/(root)/(tabs)/add-transaction',
+                      params: { action: action.action },
+                    })
+                  }
+                />
+              ))}
             </View>
           </View>
         </View>
 
         {/* ===== BODY ===== */}
 
-        <View className="mt-6 gap-6 px-5">
+        <View className="mt-6 gap-6" style={{ paddingHorizontal: 20 }}>
           {/* ===== AI ASSISTANT (slim row) ===== */}
           <Pressable
             onPress={() => router.push('/(root)/(tabs)/assistant')}
             className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4 active:bg-accent">
-            <View className="h-10 w-10 items-center justify-center rounded-full bg-chart-2/10">
-              <Sparkles size={18} color={colors.chart2} />
+            <View className="h-10 w-10 items-center justify-center rounded-full bg-secondary">
+              <Sparkles size={18} color={colors.foreground} />
             </View>
             <View className="flex-1">
               <Text className="text-[15px] font-semibold tracking-tight text-foreground">
@@ -419,9 +431,9 @@ export default function HomeTab() {
               right={
                 <Pressable
                   onPress={() => setBudgetModalOpen(true)}
-                  className="flex-row items-center gap-1.5 rounded-full bg-chart-2/10 px-3 py-1 active:bg-chart-2/20">
-                  <Pencil size={13} color={colors.chart2} strokeWidth={2.4} />
-                  <Text className="text-sm font-semibold text-chart-2">Edit</Text>
+                  className="flex-row items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 active:opacity-80">
+                  <Pencil size={12} color={colors.foreground} strokeWidth={2.2} />
+                  <Text className="text-xs font-semibold text-foreground">Edit</Text>
                 </Pressable>
               }
             />
@@ -512,8 +524,8 @@ export default function HomeTab() {
                 <Pressable
                   onPress={() => setBudgetModalOpen(true)}
                   className="flex-row items-center gap-3 rounded-2xl border border-dashed border-border p-4 active:bg-accent">
-                  <View className="h-10 w-10 items-center justify-center rounded-full bg-chart-2/10">
-                    <Target size={18} color={colors.chart2} />
+                  <View className="h-10 w-10 items-center justify-center rounded-full bg-secondary">
+                    <Target size={18} color={colors.foreground} />
                   </View>
                   <View className="flex-1">
                     <Text className="text-sm font-semibold text-foreground">
@@ -611,7 +623,7 @@ export default function HomeTab() {
               title="Recent transactions"
               right={
                 <Pressable onPress={() => router.push('/(root)/(tabs)/transactions')} hitSlop={10}>
-                  <Text className="text-sm font-semibold text-chart-2">See all</Text>
+                  <Text className="text-xs font-semibold text-foreground">See all</Text>
                 </Pressable>
               }
             />
@@ -651,8 +663,13 @@ export default function HomeTab() {
               </View>
             ) : (
               <View>
-                {recentTransactions.map((tx) => (
-                  <TransactionRow key={tx.id} tx={tx} />
+                {groupTransactionsByDate(recentTransactions).map((group) => (
+                  <View key={group.key}>
+                    <TransactionDateHeader label={group.label} totalAmount={group.totalAmount} />
+                    {group.items.map((tx) => (
+                      <TransactionRow key={tx.id} tx={tx} />
+                    ))}
+                  </View>
                 ))}
               </View>
             )}

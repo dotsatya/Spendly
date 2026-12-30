@@ -121,7 +121,7 @@ export default function AssistantScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       {/* Header */}
-      <View className="px-5 pb-3 pt-4">
+      <View className="pb-3 pt-4" style={{ paddingHorizontal: 20 }}>
         <Text className="text-2xl font-extrabold tracking-tight text-foreground">AI Assistant</Text>
         <Text className="mt-0.5 text-xs text-muted-foreground">
           Insights from your last 30 days & monthly budget
@@ -147,14 +147,14 @@ export default function AssistantScreen() {
           ListFooterComponent={
             sending ? (
               <View className="mb-3 self-start rounded-2xl border border-border bg-card px-4 py-3">
-                <ActivityIndicator size="small" color={colors.chart2} />
+                <ActivityIndicator size="small" color={colors.foreground} />
               </View>
             ) : undefined
           }
         />
 
         {messages.length <= 1 ? (
-          <View className="gap-2 px-5 pb-2">
+          <View className="gap-2 pb-2" style={{ paddingHorizontal: 20 }}>
             {SUGGESTED_PROMPTS.map((prompt) => (
               <Pressable
                 key={prompt}
@@ -167,7 +167,9 @@ export default function AssistantScreen() {
         ) : null}
 
         {/* Input bar */}
-        <View className="flex-row items-center gap-2.5 border-t border-border bg-background px-5 pb-3 pt-2.5">
+        <View
+          className="flex-row items-center gap-2.5 border-t border-border bg-background pb-3 pt-2.5"
+          style={{ paddingHorizontal: 20 }}>
           <TextInput
             value={input}
             onChangeText={setInput}
@@ -177,7 +179,7 @@ export default function AssistantScreen() {
             placeholderTextColor={colors.mutedForeground}
             editable={!sending}
             className={`flex-1 rounded-full border bg-muted/40 px-4 py-3 text-sm text-foreground ${
-              focused ? 'border-chart-2' : 'border-input'
+              focused ? 'border-foreground' : 'border-input'
             }`}
             onSubmitEditing={() => sendMessage(input)}
             returnKeyType="send"

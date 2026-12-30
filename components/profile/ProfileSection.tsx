@@ -8,7 +8,7 @@ interface ProfileSectionProps {
 
 export default function ProfileSection({ title, children }: ProfileSectionProps) {
   return (
-    <View className="mt-6 px-5">
+    <View className="mt-6" style={{ paddingHorizontal: 20 }}>
       <Text className="mb-2.5 px-1 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
         {title}
       </Text>

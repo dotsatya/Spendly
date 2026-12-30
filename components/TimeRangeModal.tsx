@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { format, isSameDay, isSameMonth } from 'date-fns';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react-native';

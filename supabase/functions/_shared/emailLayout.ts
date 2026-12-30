@@ -1,6 +1,8 @@
-// Logo hosted in the public "email-assets" Supabase Storage bucket —
+// Logo hosted in the public "Spendly logo" Supabase Storage bucket —
 // email clients only load images from a public URL, not local app assets.
-const LOGO_URL = Deno.env.get('EMAIL_LOGO_URL');
+const DEFAULT_LOGO_URL =
+  'https://evwoeoshvsjpazonsfms.supabase.co/storage/v1/object/public/Spendly%20logo/spendly.png';
+const LOGO_URL = Deno.env.get('EMAIL_LOGO_URL') || DEFAULT_LOGO_URL;
 
 export function escapeHtml(value: string): string {
   return value
@@ -29,11 +31,16 @@ export function wrapEmail(bodyHtml: string) {
   <div style="background:#F5F4EF;padding:32px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
     <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E8E6DF;">
       <div style="background:#0C0A09;padding:20px 28px;">
-        ${
-          LOGO_URL
-            ? `<img src="${escapeHtml(LOGO_URL)}" alt="Spendly" height="24" style="display:block;height:24px;width:auto;" />`
-            : `<span style="color:#FFFFFF;font-size:18px;font-weight:700;letter-spacing:-0.3px;">Spend<span style="color:#FF6900;">ly</span></span>`
-        }
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+          <tr>
+            <td style="vertical-align:middle;padding-right:10px;">
+              <img src="${escapeHtml(LOGO_URL)}" alt="Spendly" width="28" height="28" style="display:block;width:28px;height:28px;border-radius:6px;" />
+            </td>
+            <td style="vertical-align:middle;">
+              <span style="color:#FFFFFF;font-size:18px;font-weight:700;letter-spacing:-0.3px;">Spend<span style="color:#FF6900;">ly</span></span>
+            </td>
+          </tr>
+        </table>
       </div>
       <div style="padding:28px;color:#1A1D26;font-size:14px;line-height:1.6;">
         ${bodyHtml}
