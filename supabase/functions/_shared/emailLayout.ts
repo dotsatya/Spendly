@@ -34,7 +34,7 @@ export function wrapEmail(bodyHtml: string) {
         <table role="presentation" cellspacing="0" cellpadding="0" border="0">
           <tr>
             <td style="vertical-align:middle;padding-right:10px;">
-              <img src="${escapeHtml(LOGO_URL)}" alt="Spendly" width="28" height="28" style="display:block;width:28px;height:28px;border-radius:6px;" />
+              <img src="${escapeHtml(LOGO_URL)}" alt="Spendly" width="28" height="28" style="display:block;width:28px;height:28px;border-radius:50%;background:#FFFFFF;" />
             </td>
             <td style="vertical-align:middle;">
               <span style="color:#FFFFFF;font-size:18px;font-weight:700;letter-spacing:-0.3px;">Spend<span style="color:#FF6900;">ly</span></span>
