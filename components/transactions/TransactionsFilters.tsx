@@ -119,8 +119,8 @@ export function TypeFilterBar<T extends string>({
             onPress={() => onFilterChange(filter)}
             style={{
               flex: 1,
-              height: CONTROL_HEIGHT.compact,
-              borderRadius: RADIUS.sm + SPACE.tight,
+              height: CONTROL_HEIGHT.segment,
+              borderRadius: RADIUS.md - SPACE.tight,
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
@@ -149,7 +149,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
     <Pressable
       onPress={onPress}
       style={{
-        height: CONTROL_HEIGHT.chip,
+        height: CONTROL_HEIGHT.pill,
         borderRadius: RADIUS.full,
         paddingHorizontal: SPACE.sm,
         alignItems: 'center',

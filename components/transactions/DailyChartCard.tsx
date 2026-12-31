@@ -18,7 +18,7 @@ import {
   TimeRangeModal,
 } from '@/components/TimeRangeModal';
 import { GlassSurface } from '@/components/ui/GlassSurface';
-import { RADIUS, SPACE } from '@/constants/designTokens';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TABULAR_NUMS, TYPE_SCALE } from '@/constants/designTokens';
 import { Transaction, TransactionType } from '@/lib/services/transactions';
 import { useThemeColors } from '@/lib/theme';
 import { useUserStore } from '@/store/userStore';
@@ -28,8 +28,8 @@ import { formatPrice } from '@/lib/utils/utils';
 const INCOME_COLOR = '#4ADE80';
 const EXPENSE_COLOR = '#F87171';
 
-// Horizontal space around the chart: list padding (20 x 2) + card padding (16 x 2)
-const SIDE_SPACE = 72;
+// Horizontal space around the chart: list padding (16 x 2) + card padding (16 x 2)
+const SIDE_SPACE = 64;
 const Y_AXIS_WIDTH = 34;
 const INITIAL_SPACING = 4;
 const PAIR_GAP = 1;
@@ -241,42 +241,74 @@ export function DailyChartCard({
       <View style={{ padding: SPACE.sm }}>
         {/* Title + period dropdown */}
       <View className="flex-row items-center justify-between">
-        <Text className="text-[17px] font-bold tracking-tight text-foreground">{title}</Text>
+        <Text style={[TYPE_SCALE.body, { fontWeight: '700' }]} className="text-foreground">
+          {title}
+        </Text>
         <Pressable
           onPress={() => setPickerOpen(true)}
-          className="flex-row items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 active:opacity-80">
-          <Text className="text-xs font-semibold text-foreground">{periodLabel}</Text>
+          style={{
+            height: CONTROL_HEIGHT.chip,
+            borderRadius: RADIUS.full,
+            paddingHorizontal: SPACE.xs + SPACE.tight,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: SPACE.tight,
+          }}
+          className="border border-border bg-secondary active:opacity-80">
+          <Text style={TYPE_SCALE.caption} className="text-foreground">
+            {periodLabel}
+          </Text>
           <ChevronDown size={14} color={colors.mutedForeground} />
         </Pressable>
       </View>
 
       {/* ===== Period totals ===== */}
       {mode === 'ALL' ? (
-        <View className="mt-3">
-          <Text className="mb-2 text-xs text-muted-foreground">
+        <View style={{ marginTop: SPACE.xs + SPACE.tight }}>
+          <Text
+            style={[TYPE_SCALE.caption, { marginBottom: SPACE.xs, fontWeight: '500' }]}
+            className="text-muted-foreground">
             {isAllTime ? 'All-time total' : `Total in ${periodLabel}`}
           </Text>
-          <View className="flex-row gap-3">
-            <View className="flex-1 rounded-xl bg-secondary px-3 py-2.5">
+          <View style={{ flexDirection: 'row', gap: SPACE.xs + SPACE.tight }}>
+            <View
+              style={{
+                flex: 1,
+                borderRadius: RADIUS.md,
+                paddingHorizontal: SPACE.xs + SPACE.tight,
+                paddingVertical: SPACE.xs,
+              }}
+              className="bg-secondary">
               <View className="flex-row items-center gap-1.5">
                 <View className="h-2 w-2 rounded-full bg-green-400" />
-                <Text className="text-[11px] font-medium text-muted-foreground">Income</Text>
+                <Text style={[TYPE_SCALE.caption, { fontWeight: '500' }]} className="text-muted-foreground">
+                  Income
+                </Text>
               </View>
               <Text
-                style={{ fontVariant: ['tabular-nums'] }}
-                className="mt-1 text-base font-bold text-foreground"
+                style={[TYPE_SCALE.body, TABULAR_NUMS, { fontWeight: '700', marginTop: SPACE.tight }]}
+                className="text-foreground"
                 numberOfLines={1}>
                 {formatPrice(totalIncome, currency)}
               </Text>
             </View>
-            <View className="flex-1 rounded-xl bg-secondary px-3 py-2.5">
+            <View
+              style={{
+                flex: 1,
+                borderRadius: RADIUS.md,
+                paddingHorizontal: SPACE.xs + SPACE.tight,
+                paddingVertical: SPACE.xs,
+              }}
+              className="bg-secondary">
               <View className="flex-row items-center gap-1.5">
                 <View className="h-2 w-2 rounded-full bg-red-400" />
-                <Text className="text-[11px] font-medium text-muted-foreground">Expense</Text>
+                <Text style={[TYPE_SCALE.caption, { fontWeight: '500' }]} className="text-muted-foreground">
+                  Expense
+                </Text>
               </View>
               <Text
-                style={{ fontVariant: ['tabular-nums'] }}
-                className="mt-1 text-base font-bold text-foreground"
+                style={[TYPE_SCALE.body, TABULAR_NUMS, { fontWeight: '700', marginTop: SPACE.tight }]}
+                className="text-foreground"
                 numberOfLines={1}>
                 {formatPrice(totalExpense, currency)}
               </Text>
@@ -286,12 +318,12 @@ export function DailyChartCard({
       ) : (
         <View className="mt-2.5 flex-row items-end justify-between gap-3">
           <View className="flex-1">
-            <Text className="text-[11px] text-muted-foreground">
+            <Text style={[TYPE_SCALE.caption, { fontWeight: '500' }]} className="text-muted-foreground">
               {mode === 'INCOME' ? 'Earned' : 'Spent'} {isAllTime ? 'all time' : `in ${periodLabel}`}
             </Text>
             <Text
-              style={{ fontVariant: ['tabular-nums'] }}
-              className="mt-0.5 text-2xl font-extrabold tracking-tight text-foreground"
+              style={[TYPE_SCALE.title, TABULAR_NUMS, { marginTop: 2 }]}
+              className="text-foreground"
               numberOfLines={1}
               adjustsFontSizeToFit>
               {formatPrice(activeTotal, currency)}
@@ -300,24 +332,36 @@ export function DailyChartCard({
 
           {!isEmpty ? (
             <View className="flex-row gap-2">
-              <View className="rounded-xl bg-secondary px-2.5 py-1.5">
-                <Text className="text-[11px] font-medium text-muted-foreground">
+              <View
+                style={{
+                  borderRadius: RADIUS.md,
+                  paddingHorizontal: SPACE.xs + SPACE.tight,
+                  paddingVertical: SPACE.tight + 2,
+                }}
+                className="bg-secondary">
+                <Text style={[TYPE_SCALE.caption, { fontWeight: '500' }]} className="text-muted-foreground">
                   Peak ({format(peak.date, isAllTime ? 'MMM' : 'd MMM')})
                 </Text>
                 <Text
-                  style={{ fontVariant: ['tabular-nums'] }}
-                  className="text-xs font-bold text-foreground"
+                  style={[TYPE_SCALE.caption, TABULAR_NUMS, { fontWeight: '700' }]}
+                  className="text-foreground"
                   numberOfLines={1}>
                   {formatPrice(valueOf(peak), currency)}
                 </Text>
               </View>
-              <View className="rounded-xl bg-secondary px-2.5 py-1.5">
-                <Text className="text-[11px] font-medium text-muted-foreground">
+              <View
+                style={{
+                  borderRadius: RADIUS.md,
+                  paddingHorizontal: SPACE.xs + SPACE.tight,
+                  paddingVertical: SPACE.tight + 2,
+                }}
+                className="bg-secondary">
+                <Text style={[TYPE_SCALE.caption, { fontWeight: '500' }]} className="text-muted-foreground">
                   Avg/{isAllTime ? 'mo' : 'day'}
                 </Text>
                 <Text
-                  style={{ fontVariant: ['tabular-nums'] }}
-                  className="text-xs font-bold text-foreground"
+                  style={[TYPE_SCALE.caption, TABULAR_NUMS, { fontWeight: '700' }]}
+                  className="text-foreground"
                   numberOfLines={1}>
                   {formatPrice(average, currency)}
                 </Text>
@@ -328,8 +372,15 @@ export function DailyChartCard({
       )}
 
       {isEmpty ? (
-        <View className="mt-3 items-center rounded-xl border border-dashed border-border px-4 py-5">
-          <Text className="text-sm font-semibold text-foreground">
+        <View
+          style={{
+            marginTop: SPACE.xs + SPACE.tight,
+            borderRadius: RADIUS.md,
+            paddingHorizontal: SPACE.sm,
+            paddingVertical: SPACE.md,
+          }}
+          className="items-center border border-dashed border-border">
+          <Text style={[TYPE_SCALE.body, { fontWeight: '600' }]} className="text-foreground">
             {mode === 'ALL'
               ? isAllTime
                 ? 'No transactions recorded'
@@ -342,7 +393,9 @@ export function DailyChartCard({
                   ? 'No expenses recorded'
                   : `No expenses in ${periodLabel}`}
           </Text>
-          <Text className="mt-1 text-center text-xs text-muted-foreground">
+          <Text
+            style={[TYPE_SCALE.caption, { marginTop: SPACE.tight, fontWeight: '500' }]}
+            className="text-center text-muted-foreground">
             The chart will appear when you add one.
           </Text>
         </View>

@@ -42,6 +42,7 @@ export function useDeleteTransaction() {
       if (result.error) return;
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      if (result.alreadyDeleted) return;
       void notifyActivityEmail(supabase, {
         event: "transaction_deleted",
         type: tx.type as TransactionType,

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUser } from '@clerk/expo';
@@ -40,6 +40,7 @@ export default function TabLayout() {
   const themeColors = useThemeColors();
   const insets = useSafeAreaInsets();
   const { user } = useUser();
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
 
   const initials =
     [user?.firstName, user?.lastName]
@@ -137,11 +138,12 @@ export default function TabLayout() {
                   borderWidth: focused ? 2 : 0,
                   borderColor: themeColors.foreground,
                 }}>
-                {user?.imageUrl && user.hasImage ? (
+                {user?.imageUrl && user.hasImage && failedAvatarUrl !== user.imageUrl ? (
                   <Image
                     source={{ uri: user.imageUrl }}
                     className="h-full w-full"
                     resizeMode="cover"
+                    onError={() => setFailedAvatarUrl(user.imageUrl ?? null)}
                   />
                 ) : (
                   <Text

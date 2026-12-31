@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TYPE_SCALE } from '@/constants/designTokens';
 
 type PillOption<T extends string> = {
   key: T;
@@ -26,21 +27,28 @@ export function PillGroup<T extends string>({
           <Pressable
             key={option.key}
             onPress={() => onChange(option.key)}
-            className={`h-9 flex-row items-center justify-center gap-1.5 rounded-full border px-4 ${
-              active ? 'border-foreground bg-primary' : 'border-border bg-card active:bg-accent'
+            style={{
+              height: CONTROL_HEIGHT.pill,
+              borderRadius: RADIUS.full,
+              paddingHorizontal: SPACE.sm,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: SPACE.tight,
+            }}
+            className={`border ${
+              active ? 'border-foreground/30 bg-primary' : 'border-border bg-card active:bg-accent'
             }`}>
             {option.icon ? <Text className="text-sm">{option.icon}</Text> : null}
             <Text
-              className={`text-xs font-semibold ${
-                active ? 'text-primary-foreground' : 'text-muted-foreground'
-              }`}>
+              style={TYPE_SCALE.caption}
+              className={active ? 'text-primary-foreground' : 'text-muted-foreground'}>
               {option.label}
             </Text>
             {option.sublabel ? (
               <Text
-                className={`text-[11px] font-medium ${
-                  active ? 'text-primary-foreground/75' : 'text-muted-foreground'
-                }`}>
+                style={[TYPE_SCALE.caption, { fontWeight: '500' }]}
+                className={active ? 'text-primary-foreground/75' : 'text-muted-foreground'}>
                 · {option.sublabel}
               </Text>
             ) : null}

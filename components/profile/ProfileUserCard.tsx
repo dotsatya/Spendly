@@ -12,6 +12,7 @@ export default function ProfileUserCard() {
   const { user } = useUser();
   const { isDark } = useAppTheme();
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
 
   const ink = isDark ? '#0C0A09' : '#FAFAFA';
   const mutedInk = isDark ? 'rgba(12, 10, 9, 0.65)' : 'rgba(250, 250, 250, 0.72)';
@@ -91,11 +92,12 @@ export default function ProfileUserCard() {
                 className="h-16 w-16 items-center justify-center rounded-full">
                 <ActivityIndicator color={ink} />
               </View>
-            ) : user?.imageUrl && user.hasImage ? (
+            ) : user?.imageUrl && user.hasImage && failedAvatarUrl !== user.imageUrl ? (
               <Image
                 source={{ uri: user.imageUrl }}
                 style={{ borderWidth: 2, borderColor: ringBorder }}
                 className="h-16 w-16 rounded-full"
+                onError={() => setFailedAvatarUrl(user.imageUrl ?? null)}
               />
             ) : (
               <View

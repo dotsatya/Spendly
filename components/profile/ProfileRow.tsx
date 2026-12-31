@@ -2,6 +2,7 @@ import React from 'react';
 import { ActivityIndicator, Pressable, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Pencil } from 'lucide-react-native';
+import { CONTROL_HEIGHT, SPACE, TABULAR_NUMS, TYPE_SCALE } from '@/constants/designTokens';
 import { useThemeColors } from '@/lib/theme';
 
 export type IconName = keyof typeof Ionicons.glyphMap;
@@ -40,11 +41,17 @@ export default function ProfileRow({
       onPress={onPress}
       disabled={!onPress || disabled || loading}
       activeOpacity={0.7}
-      className={`flex-row items-center justify-between px-4 py-3.5 ${
+      style={{
+        paddingHorizontal: SPACE.sm,
+        paddingVertical: SPACE.sm,
+      }}
+      className={`flex-row items-center justify-between ${
         borderBottom ? 'border-b border-border' : ''
       } ${disabled || loading ? 'opacity-50' : ''}`}>
       <View className="flex-1 flex-row items-center pr-3">
-        <View className="mr-3 h-9 w-9 items-center justify-center rounded-full bg-secondary">
+        <View
+          style={{ width: CONTROL_HEIGHT.pill, height: CONTROL_HEIGHT.pill, marginRight: SPACE.xs + SPACE.tight }}
+          className="items-center justify-center rounded-full bg-secondary">
           <Ionicons
             name={icon}
             size={16}
@@ -55,9 +62,8 @@ export default function ProfileRow({
         <View className="flex-1 flex-row items-center">
           <Text
             numberOfLines={1}
-            className={`shrink text-[15px] font-semibold tracking-tight ${
-              destructive ? 'text-destructive' : 'text-card-foreground'
-            }`}>
+            style={[TYPE_SCALE.body, { fontWeight: '600', flexShrink: 1 }]}
+            className={destructive ? 'text-destructive' : 'text-card-foreground'}>
             {title}
           </Text>
 
@@ -87,8 +93,8 @@ export default function ProfileRow({
           <>
             {value ? (
               <Text
-                style={{ fontVariant: ['tabular-nums'] }}
-                className="mr-2 text-sm font-semibold text-muted-foreground">
+                style={[TYPE_SCALE.caption, TABULAR_NUMS, { marginRight: SPACE.xs }]}
+                className="text-muted-foreground">
                 {value}
               </Text>
             ) : null}

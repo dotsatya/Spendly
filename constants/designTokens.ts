@@ -23,6 +23,8 @@ export const RADIUS = {
 
 export const CONTROL_HEIGHT = {
   chip: 32,
+  pill: 36,
+  segment: 36,
   compact: 40,
   input: 48,
   cta: 56,
