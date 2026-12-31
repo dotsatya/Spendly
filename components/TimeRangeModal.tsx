@@ -5,7 +5,7 @@ import { Check, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { CalendarPicker } from '@/components/add-transaction/CalendarPicker';
 import { FormSheetModal } from '@/components/FormSheetModal';
 import { GlassSurface } from '@/components/ui/GlassSurface';
-import { RADIUS } from '@/constants/designTokens';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TYPE_SCALE } from '@/constants/designTokens';
 import { useThemeColors } from '@/lib/theme';
 
 export const getDefaultMonthPeriod = () => format(new Date(), 'yyyy-MM');
@@ -74,28 +74,43 @@ export function TimeRangeModal({
       subtitle={subtitle}
       onClose={onClose}>
       {/* Mode tabs: Month / All time vs Specific day */}
-      <View className="mb-4 flex-row rounded-2xl bg-secondary p-1">
+      <View
+        style={{
+          marginBottom: SPACE.sm,
+          borderRadius: RADIUS.md,
+          padding: SPACE.tight,
+          flexDirection: 'row',
+        }}
+        className="bg-secondary">
         <Pressable
           onPress={() => setPickerTab('month')}
-          className={`flex-1 items-center rounded-xl py-2.5 ${
-            pickerTab === 'month' ? 'bg-primary' : ''
-          }`}>
+          style={{
+            flex: 1,
+            height: CONTROL_HEIGHT.segment,
+            borderRadius: RADIUS.md - SPACE.tight,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+          className={pickerTab === 'month' ? 'bg-primary' : ''}>
           <Text
-            className={`text-xs font-semibold ${
-              pickerTab === 'month' ? 'text-primary-foreground' : 'text-muted-foreground'
-            }`}>
+            style={TYPE_SCALE.caption}
+            className={pickerTab === 'month' ? 'text-primary-foreground' : 'text-muted-foreground'}>
             Month / All time
           </Text>
         </Pressable>
         <Pressable
           onPress={() => setPickerTab('day')}
-          className={`flex-1 items-center rounded-xl py-2.5 ${
-            pickerTab === 'day' ? 'bg-primary' : ''
-          }`}>
+          style={{
+            flex: 1,
+            height: CONTROL_HEIGHT.segment,
+            borderRadius: RADIUS.md - SPACE.tight,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+          className={pickerTab === 'day' ? 'bg-primary' : ''}>
           <Text
-            className={`text-xs font-semibold ${
-              pickerTab === 'day' ? 'text-primary-foreground' : 'text-muted-foreground'
-            }`}>
+            style={TYPE_SCALE.caption}
+            className={pickerTab === 'day' ? 'text-primary-foreground' : 'text-muted-foreground'}>
             Specific day
           </Text>
         </Pressable>

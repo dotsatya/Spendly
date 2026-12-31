@@ -136,6 +136,7 @@ export default function HomeTab() {
   const heroIncomeColor = isDark ? '#15803D' : '#4ADE80';
   const heroExpenseColor = isDark ? '#B91C1C' : '#F87171';
   const { user } = useUser();
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const currency = useUserStore((state) => state.currency);
 
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
@@ -408,11 +409,12 @@ export default function HomeTab() {
                   backgroundColor: heroAvatarBg,
                 }}
                 className="items-center justify-center overflow-hidden">
-                {user?.imageUrl && user.hasImage ? (
+                {user?.imageUrl && user.hasImage && failedAvatarUrl !== user.imageUrl ? (
                   <Image
                     source={{ uri: user.imageUrl }}
                     className="h-full w-full"
                     resizeMode="cover"
+                    onError={() => setFailedAvatarUrl(user.imageUrl ?? null)}
                   />
                 ) : (
                   <Text style={[TYPE_SCALE.caption, { color: heroInk }]}>{initials}</Text>
@@ -532,9 +534,19 @@ export default function HomeTab() {
               right={
                 <Pressable
                   onPress={() => setBudgetModalOpen(true)}
-                  className="flex-row items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 active:opacity-80">
+                  style={{
+                    height: CONTROL_HEIGHT.chip,
+                    borderRadius: RADIUS.full,
+                    paddingHorizontal: SPACE.xs + SPACE.tight,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: SPACE.tight,
+                  }}
+                  className="border border-border bg-secondary active:opacity-80">
                   <Pencil size={12} color={colors.foreground} strokeWidth={2.2} />
-                  <Text className="text-xs font-semibold text-foreground">Edit</Text>
+                  <Text style={TYPE_SCALE.caption} className="text-foreground">
+                    Edit
+                  </Text>
                 </Pressable>
               }
             />
@@ -543,24 +555,29 @@ export default function HomeTab() {
                 {hasBudget ? (
                   <>
                     <View className="flex-row items-end justify-between">
-                      <View className="flex-row items-baseline gap-1.5">
+                      <View className="flex-1 flex-row items-baseline gap-2 pr-2">
                         <Text
-                          style={{ fontVariant: ['tabular-nums'] }}
-                          className={`mt-1 text-[28px] font-extrabold tracking-tight ${
-                            remaining >= 0 ? 'text-foreground' : 'text-destructive'
-                          }`}>
+                          style={[
+                            TYPE_SCALE.display,
+                            TABULAR_NUMS,
+                            { marginTop: SPACE.tight },
+                          ]}
+                          className={remaining >= 0 ? 'text-foreground' : 'text-destructive'}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit>
                           {formatPrice(Math.abs(remaining), currency)}
                         </Text>
                         <Text
-                          className={`text-[11px] font-semibold ${
-                            remaining >= 0 ? 'text-muted-foreground' : 'text-destructive'
-                          }`}>
+                          style={TYPE_SCALE.caption}
+                          className={remaining >= 0 ? 'text-muted-foreground' : 'text-destructive'}>
                           {remaining >= 0 ? 'Available to spend' : 'Overspent'}
                         </Text>
                       </View>
                       <View className="items-end pb-1">
-                        <Text className="text-xs font-medium text-muted-foreground">Spent</Text>
-                        <Text className="mt-1 text-base font-bold text-foreground">
+                        <Text style={[TYPE_SCALE.caption, { fontWeight: '500' }]} className="text-muted-foreground">
+                          Spent
+                        </Text>
+                        <Text style={[TYPE_SCALE.body, TABULAR_NUMS, { fontWeight: '700', marginTop: 2 }]} className="text-foreground">
                           {formatPrice(monthlyExpense, currency)}
                         </Text>
                       </View>
@@ -574,17 +591,31 @@ export default function HomeTab() {
                     </View>
 
                     <View className="mt-3 flex-row items-center justify-between">
-                      <Text className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                        Monthly budget -{' '}
-                        <Text className="font-bold text-foreground">
-                          {formatPrice(budgetAmount, currency)}
+                      <View
+                        style={{
+                          borderRadius: RADIUS.full,
+                          paddingHorizontal: SPACE.xs + SPACE.tight,
+                          paddingVertical: SPACE.tight,
+                        }}
+                        className="bg-secondary">
+                        <Text style={[TYPE_SCALE.caption, { fontWeight: '500' }]} className="text-muted-foreground">
+                          Monthly budget -{' '}
+                          <Text style={[TYPE_SCALE.caption, TABULAR_NUMS, { fontWeight: '700' }]} className="text-foreground">
+                            {formatPrice(budgetAmount, currency)}
+                          </Text>
                         </Text>
-                      </Text>
-                      <View className="flex-row items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1">
+                      </View>
+                      <View
+                        style={{
+                          borderRadius: RADIUS.full,
+                          paddingHorizontal: SPACE.xs + SPACE.tight,
+                          paddingVertical: SPACE.tight,
+                        }}
+                        className="flex-row items-center gap-1.5 bg-secondary">
                         <View
                           className={`h-1.5 w-1.5 rounded-full ${BUDGET_STATE[budgetState].bar}`}
                         />
-                        <Text className="text-[11px] font-semibold text-foreground">
+                        <Text style={[TYPE_SCALE.caption, TABULAR_NUMS]} className="text-foreground">
                           {BUDGET_STATE[budgetState].label} · {spentPercent}%
                         </Text>
                       </View>
@@ -592,7 +623,13 @@ export default function HomeTab() {
 
                     {budgetTip ? (
                       <View
-                        className={`mt-3 flex-row items-center gap-2 rounded-xl border px-3 py-2 ${
+                        style={{
+                          marginTop: SPACE.xs + SPACE.tight,
+                          borderRadius: RADIUS.md,
+                          paddingHorizontal: SPACE.xs + SPACE.tight,
+                          paddingVertical: SPACE.xs,
+                        }}
+                        className={`flex-row items-center gap-2 border ${
                           budgetTip.tone === 'over'
                             ? 'border-destructive/30 bg-destructive/10'
                             : budgetTip.tone === 'warn'
@@ -610,13 +647,14 @@ export default function HomeTab() {
                           }
                         />
                         <Text
-                          className={`flex-1 text-[11px] font-medium leading-4 ${
+                          style={[TYPE_SCALE.caption, { flex: 1, fontWeight: '500' }]}
+                          className={
                             budgetTip.tone === 'over'
                               ? 'text-destructive'
                               : budgetTip.tone === 'warn'
                                 ? 'text-chart-2'
                                 : 'text-muted-foreground'
-                          }`}>
+                          }>
                           {budgetTip.text}
                         </Text>
                       </View>
@@ -625,8 +663,15 @@ export default function HomeTab() {
                 ) : (
                   <Pressable
                     onPress={() => setBudgetModalOpen(true)}
-                    className="flex-row items-center gap-3 rounded-2xl border border-dashed border-border p-4 active:bg-accent">
-                    <View className="h-10 w-10 items-center justify-center rounded-full bg-secondary">
+                    style={{ borderRadius: RADIUS.md, padding: SPACE.sm, gap: SPACE.sm }}
+                    className="flex-row items-center border border-dashed border-border active:bg-accent">
+                    <View
+                      style={{
+                        width: CONTROL_HEIGHT.compact,
+                        height: CONTROL_HEIGHT.compact,
+                        borderRadius: RADIUS.full,
+                      }}
+                      className="items-center justify-center bg-secondary">
                       <Target size={18} color={colors.foreground} />
                     </View>
                     <View className="flex-1">
@@ -656,8 +701,16 @@ export default function HomeTab() {
                 right={
                   <Pressable
                     onPress={() => setCategoryPickerOpen(true)}
-                    className="flex-row items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 active:opacity-80">
-                    <Text className="text-xs font-semibold text-foreground">
+                    style={{
+                      height: CONTROL_HEIGHT.chip,
+                      borderRadius: RADIUS.full,
+                      paddingHorizontal: SPACE.xs + SPACE.tight,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: SPACE.tight,
+                    }}
+                    className="border border-border bg-secondary active:opacity-80">
+                    <Text style={TYPE_SCALE.caption} className="text-foreground">
                       {categoryPeriodLabel}
                     </Text>
                     <ChevronDown size={14} color={colors.mutedForeground} />
@@ -667,11 +720,15 @@ export default function HomeTab() {
               <GlassSurface tier="elevated" radius={RADIUS.md}>
                 <View style={{ padding: SPACE.sm }}>
                   {expensesBreakdown.length === 0 ? (
-                    <View className="items-center rounded-xl border border-dashed border-border px-4 py-8">
-                      <Text className="text-sm font-semibold text-foreground">
+                    <View
+                      style={{ borderRadius: RADIUS.md, paddingHorizontal: SPACE.sm, paddingVertical: SPACE.lg }}
+                      className="items-center border border-dashed border-border">
+                      <Text style={[TYPE_SCALE.body, { fontWeight: '600' }]} className="text-foreground">
                         No expenses in {categoryPeriodLabel}
                       </Text>
-                      <Text className="mt-1 text-center text-xs text-muted-foreground">
+                      <Text
+                        style={[TYPE_SCALE.caption, { marginTop: SPACE.tight }]}
+                        className="text-center text-muted-foreground">
                         Choose another month, day, or All time to see spending.
                       </Text>
                     </View>
@@ -686,9 +743,12 @@ export default function HomeTab() {
                         innerCircleColor={colors.card}
                         centerLabelComponent={() => (
                           <View className="items-center" style={{ width: 62 }}>
-                            <Text className="text-[9px] text-muted-foreground">Total</Text>
+                            <Text style={[TYPE_SCALE.caption, { fontSize: 10 }]} className="text-muted-foreground">
+                              Total
+                            </Text>
                             <Text
-                              className="text-[11px] font-bold text-foreground"
+                              style={[TYPE_SCALE.caption, TABULAR_NUMS, { fontWeight: '700' }]}
+                              className="text-foreground"
                               numberOfLines={1}
                               adjustsFontSizeToFit>
                               {formatPrice(expenseTotal, currency)}
@@ -706,14 +766,17 @@ export default function HomeTab() {
                               style={{ backgroundColor: c.color }}
                             />
                             <Text
-                              className="flex-1 pr-2 text-xs font-medium text-foreground"
+                              style={[TYPE_SCALE.caption, { fontWeight: '500', flex: 1, paddingRight: SPACE.xs }]}
+                              className="text-foreground"
                               numberOfLines={1}>
                               {getCategoryConfig(c.category).label}
                             </Text>
-                            <Text className="text-xs font-semibold text-foreground">
+                            <Text style={[TYPE_SCALE.caption, TABULAR_NUMS]} className="text-foreground">
                               {formatPrice(c.amount, currency)}
                             </Text>
-                            <Text className="w-9 text-right text-[11px] text-muted-foreground">
+                            <Text
+                              style={[TYPE_SCALE.caption, TABULAR_NUMS, { width: 40, textAlign: 'right', fontWeight: '500' }]}
+                              className="text-muted-foreground">
                               {expenseTotal > 0 ? Math.round((c.amount / expenseTotal) * 100) : 0}%
                             </Text>
                           </View>
@@ -732,18 +795,23 @@ export default function HomeTab() {
               title="Recent transactions"
               right={
                 <Pressable onPress={() => router.push('/(root)/(tabs)/transactions')} hitSlop={10}>
-                  <Text className="text-xs font-semibold text-foreground">See all</Text>
+                  <Text style={TYPE_SCALE.caption} className="text-foreground">
+                    See all
+                  </Text>
                 </Pressable>
               }
             />
 
             {loading ? (
-              <View className="overflow-hidden rounded-2xl border border-border bg-card">
+              <View style={{ borderRadius: RADIUS.md }} className="overflow-hidden border border-border bg-card">
                 {[0, 1, 2].map((i) => (
                   <View key={i}>
                     {i > 0 && <View className="mx-4 h-px bg-border" />}
-                    <View className="flex-row items-center gap-3 p-4">
-                      <View className="h-11 w-11 rounded-2xl bg-muted" />
+                    <View style={{ padding: SPACE.sm, gap: SPACE.xs + SPACE.tight }} className="flex-row items-center">
+                      <View
+                        style={{ width: CONTROL_HEIGHT.compact, height: CONTROL_HEIGHT.compact, borderRadius: RADIUS.md }}
+                        className="bg-muted"
+                      />
                       <View className="flex-1 gap-2">
                         <View className="h-3 w-1/2 rounded-full bg-muted" />
                         <View className="h-2.5 w-1/3 rounded-full bg-muted" />
@@ -754,20 +822,34 @@ export default function HomeTab() {
                 ))}
               </View>
             ) : recentTransactions.length === 0 ? (
-              <View className="items-center rounded-2xl border border-dashed border-border bg-card px-6 py-8">
-                <View className="h-14 w-14 items-center justify-center rounded-full bg-secondary">
+              <View
+                style={{ borderRadius: RADIUS.md, paddingHorizontal: SPACE.md, paddingVertical: SPACE.lg }}
+                className="items-center border border-dashed border-border bg-card">
+                <View
+                  style={{ width: CONTROL_HEIGHT.cta, height: CONTROL_HEIGHT.cta, borderRadius: RADIUS.full }}
+                  className="items-center justify-center bg-secondary">
                   <Receipt size={24} color={colors.mutedForeground} />
                 </View>
-                <Text className="mt-4 text-base font-bold text-foreground">
+                <Text style={[TYPE_SCALE.title, { marginTop: SPACE.sm }]} className="text-foreground">
                   No transactions yet
                 </Text>
-                <Text className="mt-1 text-center text-xs leading-5 text-muted-foreground">
+                <Text
+                  style={[TYPE_SCALE.caption, { marginTop: SPACE.tight, fontWeight: '500' }]}
+                  className="text-center text-muted-foreground">
                   Add your first expense by scan, voice or manual entry.
                 </Text>
                 <Pressable
                   onPress={() => router.push('/(root)/(tabs)/add-transaction')}
-                  className="mt-5 h-11 items-center justify-center rounded-full bg-primary px-6 active:opacity-90">
-                  <Text className="text-sm font-bold text-primary-foreground">Add transaction</Text>
+                  style={{
+                    marginTop: SPACE.md,
+                    height: CONTROL_HEIGHT.compact,
+                    borderRadius: RADIUS.full,
+                    paddingHorizontal: SPACE.md,
+                  }}
+                  className="items-center justify-center bg-primary active:opacity-90">
+                  <Text style={[TYPE_SCALE.caption, { fontWeight: '700' }]} className="text-primary-foreground">
+                    Add transaction
+                  </Text>
                 </Pressable>
               </View>
             ) : (

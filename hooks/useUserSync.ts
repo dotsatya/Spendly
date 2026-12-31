@@ -1,10 +1,11 @@
 import { useSupabase } from '@/hooks/useSupabase';
+import { getUserFriendlyError, isAuthExpiredError } from '@/lib/utils/network';
 import { useUserStore } from '@/store/userStore';
 import { useAuth, useUser } from '@clerk/expo';
 import { useCallback, useEffect } from 'react';
 
 export const useUserSync = () => {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, signOut } = useAuth();
   const { user } = useUser();
   const setCurrency = useUserStore((state) => state.setCurrency);
   const setNeedsOnboarding = useUserStore((state) => state.setNeedsOnboarding);
@@ -31,8 +32,12 @@ export const useUserSync = () => {
 
       if (fetchError) {
         console.error('Error fetching user:', fetchError);
+        if (isAuthExpiredError(fetchError)) {
+          await signOut().catch(() => undefined);
+          return;
+        }
         // Leave needsOnboarding as null on network/fetch errors, expose syncError for retry
-        setSyncError(fetchError.message || 'Failed to fetch user data');
+        setSyncError(getUserFriendlyError(fetchError, 'Failed to fetch user data'));
         return;
       }
 
@@ -59,7 +64,11 @@ export const useUserSync = () => {
 
         if (insertError) {
           console.error('Error upserting user:', insertError);
-          setSyncError(insertError.message || 'Failed to create user profile');
+          if (isAuthExpiredError(insertError)) {
+            await signOut().catch(() => undefined);
+            return;
+          }
+          setSyncError(getUserFriendlyError(insertError, 'Failed to create user profile'));
           return;
         }
 
@@ -92,10 +101,13 @@ export const useUserSync = () => {
       }
     } catch (e: unknown) {
       console.error('Unexpected sync error:', e);
-      const msg = e instanceof Error ? e.message : 'An unexpected error occurred during sync';
-      setSyncError(msg);
+      if (isAuthExpiredError(e)) {
+        await signOut().catch(() => undefined);
+        return;
+      }
+      setSyncError(getUserFriendlyError(e, 'An unexpected error occurred during sync'));
     }
-  }, [isLoaded, isSignedIn, user, authSupabase, setCurrency, setNeedsOnboarding, setSyncError]);
+  }, [isLoaded, isSignedIn, signOut, user, authSupabase, setCurrency, setNeedsOnboarding, setSyncError]);
 
   useEffect(() => {
     syncUser();

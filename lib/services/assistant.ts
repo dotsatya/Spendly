@@ -3,6 +3,7 @@ import type { Account } from "@/lib/services/accounts";
 import type { Budget } from "@/lib/services/budgets";
 import type { Transaction } from "@/lib/services/transactions";
 import { formatPrice } from "@/lib/utils/utils";
+import { fetchWithTimeout, parseJsonSafe } from "@/lib/utils/network";
 import { format, isSameMonth, subDays } from "date-fns";
 
 const GEMINI_URL =
@@ -120,20 +121,26 @@ ${context}
 
 User question: ${question}`;
 
-  const res = await fetch(`${GEMINI_URL}?key=${apiKey}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-    }),
-  });
+  const res = await fetchWithTimeout(
+    `${GEMINI_URL}?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+      }),
+    },
+    20_000
+  );
 
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`Gemini request failed: ${errText}`);
+    throw new Error(`Gemini request failed (${res.status}): ${errText}`);
   }
 
-  const data = await res.json();
+  const data = await parseJsonSafe<{
+    candidates?: { content?: { parts?: { text?: string }[] } }[];
+  }>(res);
   const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) throw new Error("No response from Gemini");
 

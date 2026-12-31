@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Sparkles } from 'lucide-react-native';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TABULAR_NUMS, TYPE_SCALE } from '@/constants/designTokens';
 import { Budget } from '@/lib/services/budgets';
 import { useUpsertBudget } from '@/hooks/mutation/useBudgetMutations';
 import { useThemeColors } from '@/lib/theme';
+import { getUserFriendlyError } from '@/lib/utils/network';
 import { formatPrice } from '@/lib/utils/utils';
 import { useUserStore } from '@/store/userStore';
 import { FormSheetModal, FormField, SheetButton } from '../FormSheetModal';
@@ -65,6 +67,7 @@ function BudgetForm({
       : 0;
 
   const handleSave = async () => {
+    if (saving) return;
     const parsedAmount = parseFloat(amount.replace(/,/g, ''));
 
     if (!parsedAmount || parsedAmount <= 0) {
@@ -78,7 +81,7 @@ function BudgetForm({
       onSaved();
     } catch (err) {
       console.error('Error saving budget:', err);
-      setError('Something went wrong. Please try again.');
+      setError(getUserFriendlyError(err, 'Something went wrong. Please try again.'));
     }
   };
 
@@ -87,12 +90,19 @@ function BudgetForm({
   return (
     <>
       {lastMonthExpense > 0 ? (
-        <View className="mb-4 flex-row items-center justify-between rounded-2xl border border-border bg-card px-4 py-3">
+        <View
+          style={{
+            marginBottom: SPACE.sm,
+            borderRadius: RADIUS.md,
+            paddingHorizontal: SPACE.sm,
+            paddingVertical: SPACE.xs + SPACE.tight,
+          }}
+          className="flex-row items-center justify-between border border-border bg-card">
           <View className="flex-1 pr-3">
-            <Text className="text-[11px] font-medium text-muted-foreground">
+            <Text style={[TYPE_SCALE.caption, { fontWeight: '500' }]} className="text-muted-foreground">
               Spent in {lastMonthName}
             </Text>
-            <Text className="mt-0.5 text-sm font-bold text-foreground">
+            <Text style={[TYPE_SCALE.body, TABULAR_NUMS, { fontWeight: '700', marginTop: 2 }]} className="text-foreground">
               {formatPrice(lastMonthExpense, currency)}
             </Text>
           </View>
@@ -102,9 +112,15 @@ function BudgetForm({
                 setError('');
                 setAmount(String(suggestedAmount));
               }}
-              className="flex-row items-center gap-1.5 rounded-full border border-chart-2/40 bg-chart-2/10 px-3 py-1.5 active:opacity-80">
+              style={{
+                height: CONTROL_HEIGHT.chip,
+                borderRadius: RADIUS.full,
+                paddingHorizontal: SPACE.xs + SPACE.tight,
+                gap: SPACE.tight,
+              }}
+              className="flex-row items-center border border-chart-2/40 bg-chart-2/10 active:opacity-80">
               <Sparkles size={12} color={colors.chart2} />
-              <Text className="text-xs font-semibold text-chart-2">
+              <Text style={[TYPE_SCALE.caption, TABULAR_NUMS]} className="text-chart-2">
                 Use {formatPrice(suggestedAmount, currency)}
               </Text>
             </Pressable>
@@ -114,8 +130,15 @@ function BudgetForm({
 
       <FormField label="Monthly budget" error={error}>
         <View
-          className={`h-14 flex-row items-center rounded-2xl border bg-muted/40 px-4 ${borderClass}`}>
-          <Text className="mr-2 text-sm font-extrabold text-chart-2">{currency}</Text>
+          style={{
+            height: CONTROL_HEIGHT.cta,
+            borderRadius: RADIUS.md,
+            paddingHorizontal: SPACE.sm,
+          }}
+          className={`flex-row items-center border bg-muted/40 ${borderClass}`}>
+          <Text style={[TYPE_SCALE.body, { fontWeight: '700', marginRight: SPACE.xs }]} className="text-chart-2">
+            {currency}
+          </Text>
           <TextInput
             value={amount}
             onChangeText={(v) => {
@@ -128,7 +151,8 @@ function BudgetForm({
             placeholderTextColor={colors.mutedForeground}
             keyboardType="numeric"
             autoFocus
-            className="flex-1 text-base font-semibold text-foreground"
+            style={[TYPE_SCALE.body, TABULAR_NUMS, { flex: 1, fontWeight: '600', paddingVertical: 0 }]}
+            className="text-foreground"
           />
         </View>
       </FormField>

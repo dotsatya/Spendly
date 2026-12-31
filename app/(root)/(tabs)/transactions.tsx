@@ -7,7 +7,7 @@ import { useTransactionsQuery } from '@/hooks/queries/useTransactionsQuery';
 import { Transaction, TransactionType } from '@/lib/services/transactions';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { useDeleteTransaction } from '@/hooks/mutation/useTransactionMutations';
 import {
@@ -16,6 +16,7 @@ import {
   groupTransactionsByDate,
 } from '@/components/home/TransactionRow';
 import { useThemeColors } from '@/lib/theme';
+import { getUserFriendlyError } from '@/lib/utils/network';
 import { formatPrice } from '@/lib/utils/utils';
 import { useUserStore } from '@/store/userStore';
 import { GlassSurface } from '@/components/ui/GlassSurface';
@@ -40,6 +41,7 @@ export default function TransactionsTab() {
 
   const [search, setSearch] = useState('');
   const [exportModalOpen, setExportModalOpen] = useState(false);
+  const deletingIdsRef = useRef<Set<string>>(new Set());
 
   const typeFilter: TransactionType | null =
     activeFilter === 'Income' ? 'INCOME' : activeFilter === 'Expense' ? 'EXPENSE' : null;
@@ -96,15 +98,30 @@ export default function TransactionsTab() {
   );
 
   const handleDelete = (tx: Transaction) => {
+    if (deletingIdsRef.current.has(tx.id)) return;
     Alert.alert('Delete transaction', 'Are you sure you want to delete this transaction?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          const { error: deleteError } = await removeTransaction(tx);
-          if (deleteError) {
-            Alert.alert('Error', "Couldn't delete this transaction.");
+          if (deletingIdsRef.current.has(tx.id)) return;
+          deletingIdsRef.current.add(tx.id);
+          try {
+            const { error: deleteError } = await removeTransaction(tx);
+            if (deleteError) {
+              Alert.alert(
+                'Error',
+                getUserFriendlyError(deleteError, "Couldn't delete this transaction.")
+              );
+            }
+          } catch (err) {
+            Alert.alert(
+              'Error',
+              getUserFriendlyError(err, "Couldn't delete this transaction.")
+            );
+          } finally {
+            deletingIdsRef.current.delete(tx.id);
           }
         },
       },
@@ -148,9 +165,11 @@ export default function TransactionsTab() {
       />
 
       {loading ? (
-        <View className="px-5 pt-2">
+        <View style={{ paddingHorizontal: SPACE.sm, paddingTop: SPACE.xs }}>
           {/* Current balance card skeleton */}
-          <View className="mb-4 flex-row items-center justify-between rounded-2xl border border-border bg-card p-4">
+          <View
+            style={{ borderRadius: RADIUS.md, padding: SPACE.sm, marginBottom: SPACE.sm }}
+            className="flex-row items-center justify-between border border-border bg-card">
             <View className="gap-2">
               <View className="h-3 w-24 rounded-full bg-muted" />
               <View className="h-7 w-32 rounded-full bg-muted" />
@@ -159,27 +178,33 @@ export default function TransactionsTab() {
           </View>
 
           {/* Income & expense chart card skeleton */}
-          <View className="mb-3 rounded-2xl border border-border bg-card p-4">
+          <View
+            style={{ borderRadius: RADIUS.md, padding: SPACE.sm, marginBottom: SPACE.sm }}
+            className="border border-border bg-card">
             <View className="flex-row items-center justify-between">
               <View className="h-4 w-32 rounded-full bg-muted" />
               <View className="h-7 w-24 rounded-full bg-muted" />
             </View>
             <View className="mt-3 flex-row gap-3">
-              <View className="h-14 flex-1 rounded-xl bg-muted" />
-              <View className="h-14 flex-1 rounded-xl bg-muted" />
+              <View style={{ borderRadius: RADIUS.md }} className="h-14 flex-1 bg-muted" />
+              <View style={{ borderRadius: RADIUS.md }} className="h-14 flex-1 bg-muted" />
             </View>
-            <View className="mt-3 h-24 rounded-xl bg-muted" />
+            <View style={{ borderRadius: RADIUS.md }} className="mt-3 h-24 bg-muted" />
           </View>
 
           {/* Type filter bar skeleton */}
-          <View className="mb-4 h-10 rounded-2xl bg-muted" />
+          <View style={{ borderRadius: RADIUS.md, marginBottom: SPACE.sm, height: 44 }} className="bg-muted" />
 
           {/* Transaction rows skeleton */}
           {[0, 1, 2].map((i) => (
             <View
               key={i}
-              className="mb-2.5 flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4">
-              <View className="h-10 w-10 rounded-full bg-muted" />
+              style={{ borderRadius: RADIUS.md, padding: SPACE.sm, marginBottom: SPACE.xs }}
+              className="flex-row items-center gap-3 border border-border bg-card">
+              <View
+                style={{ width: CONTROL_HEIGHT.compact, height: CONTROL_HEIGHT.compact, borderRadius: RADIUS.full }}
+                className="bg-muted"
+              />
               <View className="flex-1 gap-2">
                 <View className="h-3 w-1/2 rounded-full bg-muted" />
                 <View className="h-2.5 w-1/3 rounded-full bg-muted" />
@@ -189,20 +214,32 @@ export default function TransactionsTab() {
           ))}
         </View>
       ) : error ? (
-        <View className="flex-1 items-center justify-center px-10">
-          <View className="h-14 w-14 items-center justify-center rounded-full bg-destructive/10">
+        <View style={{ paddingHorizontal: SPACE.lg }} className="flex-1 items-center justify-center">
+          <View
+            style={{ width: CONTROL_HEIGHT.cta, height: CONTROL_HEIGHT.cta, borderRadius: RADIUS.full }}
+            className="items-center justify-center bg-destructive/10">
             <Feather name="alert-circle" size={24} color={colors.destructive} />
           </View>
-          <Text className="mt-4 text-base font-bold text-foreground">
+          <Text style={[TYPE_SCALE.title, { marginTop: SPACE.sm }]} className="text-foreground">
             Couldn&apos;t load transactions
           </Text>
-          <Text className="mt-1 text-center text-xs leading-5 text-muted-foreground">
+          <Text
+            style={[TYPE_SCALE.caption, { marginTop: SPACE.tight, fontWeight: '500' }]}
+            className="text-center text-muted-foreground">
             Check your connection and try again.
           </Text>
           <Pressable
             onPress={() => loadData()}
-            className="mt-5 h-11 items-center justify-center rounded-full bg-primary px-6 active:opacity-90">
-            <Text className="text-sm font-bold text-primary-foreground">Retry</Text>
+            style={{
+              marginTop: SPACE.md,
+              height: CONTROL_HEIGHT.compact,
+              borderRadius: RADIUS.full,
+              paddingHorizontal: SPACE.md,
+            }}
+            className="items-center justify-center bg-primary active:opacity-90">
+            <Text style={[TYPE_SCALE.caption, { fontWeight: '700' }]} className="text-primary-foreground">
+              Retry
+            </Text>
           </Pressable>
         </View>
       ) : (
@@ -292,14 +329,20 @@ export default function TransactionsTab() {
             </View>
           }
           ListEmptyComponent={
-            <View className="items-center rounded-2xl border border-dashed border-border bg-card px-6 py-10">
-              <View className="h-14 w-14 items-center justify-center rounded-full bg-secondary">
+            <View
+              style={{ borderRadius: RADIUS.md, paddingHorizontal: SPACE.md, paddingVertical: SPACE.lg }}
+              className="items-center border border-dashed border-border bg-card">
+              <View
+                style={{ width: CONTROL_HEIGHT.cta, height: CONTROL_HEIGHT.cta, borderRadius: RADIUS.full }}
+                className="items-center justify-center bg-secondary">
                 <Feather name="inbox" size={24} color={colors.mutedForeground} />
               </View>
-              <Text className="mt-4 text-base font-bold text-foreground">
+              <Text style={[TYPE_SCALE.title, { marginTop: SPACE.sm }]} className="text-foreground">
                 {search ? 'No matching transactions' : 'No transactions yet'}
               </Text>
-              <Text className="mt-1 text-center text-xs leading-5 text-muted-foreground">
+              <Text
+                style={[TYPE_SCALE.caption, { marginTop: SPACE.tight, fontWeight: '500' }]}
+                className="text-center text-muted-foreground">
                 {search
                   ? 'Try a different word, or clear the search.'
                   : 'Add your first expense by scan, voice or manual entry.'}
@@ -307,8 +350,16 @@ export default function TransactionsTab() {
               {!search && (
                 <Pressable
                   onPress={() => router.push('/(root)/(tabs)/add-transaction')}
-                  className="mt-5 h-11 items-center justify-center rounded-full bg-primary px-6 active:opacity-90">
-                  <Text className="text-sm font-bold text-primary-foreground">Add transaction</Text>
+                  style={{
+                    marginTop: SPACE.md,
+                    height: CONTROL_HEIGHT.compact,
+                    borderRadius: RADIUS.full,
+                    paddingHorizontal: SPACE.md,
+                  }}
+                  className="items-center justify-center bg-primary active:opacity-90">
+                  <Text style={[TYPE_SCALE.caption, { fontWeight: '700' }]} className="text-primary-foreground">
+                    Add transaction
+                  </Text>
                 </Pressable>
               )}
             </View>

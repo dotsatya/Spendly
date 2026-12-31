@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { LogOut, Trash2 } from 'lucide-react-native';
 import { FormSheetModal } from '@/components/FormSheetModal';
 import { GlassSurface } from '@/components/ui/GlassSurface';
-import { RADIUS, SPACE } from '@/constants/designTokens';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TYPE_SCALE } from '@/constants/designTokens';
 import { useSupabase } from '@/hooks/useSupabase';
 import { setStoredBiometricLock } from '@/lib/biometricLock';
 import { useThemeColors } from '@/lib/theme';
@@ -126,18 +126,20 @@ export default function UserActionsSection() {
           if (!isSubmitting) setConfirmMode(null);
         }}>
         <GlassSurface tier="recessed" radius={RADIUS.md} style={{ marginTop: SPACE.xs, marginBottom: SPACE.sm }}>
-          <View className="items-center px-5 py-5">
-            <View className="h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
+          <View style={{ padding: SPACE.md }} className="items-center">
+            <View
+              style={{ width: CONTROL_HEIGHT.input, height: CONTROL_HEIGHT.input, borderRadius: RADIUS.full }}
+              className="items-center justify-center bg-destructive/10">
               {isDelete ? (
                 <Trash2 size={22} color={colors.destructive} strokeWidth={1.9} />
               ) : (
                 <LogOut size={22} color={colors.destructive} strokeWidth={1.9} />
               )}
             </View>
-            <Text className="mt-3 text-center text-sm font-semibold text-foreground">
+            <Text style={[TYPE_SCALE.body, { marginTop: SPACE.xs + SPACE.tight, fontWeight: '600' }]} className="text-center text-foreground">
               {isDelete ? 'All your data will be erased' : 'Sign out of this device?'}
             </Text>
-            <Text className="mt-1 text-center text-xs leading-5 text-muted-foreground">
+            <Text style={[TYPE_SCALE.caption, { marginTop: SPACE.tight, fontWeight: '500' }]} className="text-center text-muted-foreground">
               {isDelete
                 ? 'This action cannot be undone. Your accounts, budgets, and transactions will be permanently deleted.'
                 : 'Your data stays safely synced. You can sign back in anytime.'}
@@ -145,12 +147,19 @@ export default function UserActionsSection() {
           </View>
         </GlassSurface>
 
-        <View className="flex-row gap-3">
+        <View style={{ flexDirection: 'row', gap: SPACE.xs }}>
           <Pressable
             onPress={() => setConfirmMode(null)}
             disabled={isSubmitting}
-            className="h-12 flex-1 items-center justify-center rounded-2xl border border-border bg-secondary active:bg-accent">
-            <Text className="text-sm font-semibold text-foreground">Cancel</Text>
+            style={{
+              flex: 1,
+              height: CONTROL_HEIGHT.input,
+              borderRadius: RADIUS.md,
+            }}
+            className="items-center justify-center border border-border bg-secondary active:bg-accent">
+            <Text style={[TYPE_SCALE.caption, { fontWeight: '700' }]} className="text-foreground">
+              Cancel
+            </Text>
           </Pressable>
 
           <Pressable
@@ -162,13 +171,18 @@ export default function UserActionsSection() {
               }
             }}
             disabled={isSubmitting}
-            className={`h-12 flex-1 items-center justify-center rounded-2xl bg-destructive active:opacity-85 ${
+            style={{
+              flex: 1,
+              height: CONTROL_HEIGHT.input,
+              borderRadius: RADIUS.md,
+            }}
+            className={`items-center justify-center bg-destructive active:opacity-85 ${
               isSubmitting ? 'opacity-60' : ''
             }`}>
             {isSubmitting ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <Text className="text-sm font-bold text-white">
+              <Text style={[TYPE_SCALE.caption, { fontWeight: '700' }]} className="text-white">
                 {isDelete ? 'Delete account' : 'Sign out'}
               </Text>
             )}

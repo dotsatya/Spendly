@@ -10,6 +10,7 @@ import {
   TimeRangeModal,
 } from '@/components/TimeRangeModal';
 import { TypeFilterBar } from '@/components/transactions/TransactionsFilters';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TYPE_SCALE } from '@/constants/designTokens';
 import { Transaction } from '@/lib/services/transactions';
 import { useThemeColors } from '@/lib/theme';
 import { exportTransactionsToCsv, exportTransactionsToPdf } from '@/lib/utils/exportTransactions';
@@ -130,7 +131,7 @@ export function ExportTransactionsModal({
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8 }}>
+            contentContainerStyle={{ gap: SPACE.xs }}>
             {TIMING_OPTIONS.map((opt) => {
               const active = timing === opt.key;
               const label =
@@ -144,7 +145,13 @@ export function ExportTransactionsModal({
                       setCustomPickerOpen(true);
                     }
                   }}
-                  className={`h-9 flex-row items-center justify-center gap-1.5 rounded-full border px-4 ${
+                  style={{
+                    height: CONTROL_HEIGHT.pill,
+                    borderRadius: RADIUS.full,
+                    paddingHorizontal: SPACE.sm,
+                    gap: SPACE.tight + 2,
+                  }}
+                  className={`flex-row items-center justify-center border ${
                     active
                       ? 'border-foreground bg-primary'
                       : 'border-border bg-card active:bg-accent'
@@ -156,9 +163,8 @@ export function ExportTransactionsModal({
                     />
                   ) : null}
                   <Text
-                    className={`text-xs font-semibold ${
-                      active ? 'text-primary-foreground' : 'text-muted-foreground'
-                    }`}>
+                    style={TYPE_SCALE.caption}
+                    className={active ? 'text-primary-foreground' : 'text-muted-foreground'}>
                     {label}
                   </Text>
                 </Pressable>
@@ -181,18 +187,22 @@ export function ExportTransactionsModal({
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8 }}>
+            contentContainerStyle={{ gap: SPACE.xs }}>
             <Pressable
               onPress={() => setAccountId(null)}
-              className={`h-9 items-center justify-center rounded-full border px-4 ${
+              style={{
+                height: CONTROL_HEIGHT.pill,
+                borderRadius: RADIUS.full,
+                paddingHorizontal: SPACE.sm,
+              }}
+              className={`items-center justify-center border ${
                 accountId === null
                   ? 'border-foreground bg-primary'
                   : 'border-border bg-card active:bg-accent'
               }`}>
               <Text
-                className={`text-xs font-semibold ${
-                  accountId === null ? 'text-primary-foreground' : 'text-muted-foreground'
-                }`}>
+                style={TYPE_SCALE.caption}
+                className={accountId === null ? 'text-primary-foreground' : 'text-muted-foreground'}>
                 All wallets
               </Text>
             </Pressable>
@@ -202,15 +212,19 @@ export function ExportTransactionsModal({
                 <Pressable
                   key={acc.id}
                   onPress={() => setAccountId(acc.id)}
-                  className={`h-9 items-center justify-center rounded-full border px-4 ${
+                  style={{
+                    height: CONTROL_HEIGHT.pill,
+                    borderRadius: RADIUS.full,
+                    paddingHorizontal: SPACE.sm,
+                  }}
+                  className={`items-center justify-center border ${
                     active
                       ? 'border-foreground bg-primary'
                       : 'border-border bg-card active:bg-accent'
                   }`}>
                   <Text
-                    className={`text-xs font-semibold ${
-                      active ? 'text-primary-foreground' : 'text-muted-foreground'
-                    }`}>
+                    style={TYPE_SCALE.caption}
+                    className={active ? 'text-primary-foreground' : 'text-muted-foreground'}>
                     {acc.name}
                   </Text>
                 </Pressable>
@@ -229,7 +243,9 @@ export function ExportTransactionsModal({
         </FormField>
 
         {/* Summary count */}
-        <Text className="mb-3 mt-4 text-center text-xs font-medium text-muted-foreground">
+        <Text
+          style={[TYPE_SCALE.caption, { marginTop: SPACE.sm, marginBottom: SPACE.xs + SPACE.tight, fontWeight: '500' }]}
+          className="text-center text-muted-foreground">
           {matchingTransactions.length}{' '}
           {matchingTransactions.length === 1 ? 'transaction' : 'transactions'} ready to export
         </Text>

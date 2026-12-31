@@ -4,6 +4,7 @@ import { useUser } from '@clerk/expo';
 import { Ionicons } from '@expo/vector-icons';
 import { CurrencyEntry, CurrencyPickerModal } from '@/components/CurrencyPicker';
 import ThemeToggle from '@/components/ThemeToggle';
+import { CONTROL_HEIGHT, SPACE, TYPE_SCALE } from '@/constants/designTokens';
 import { useSupabase } from '@/hooks/useSupabase';
 import {
   authenticateDeviceLock,
@@ -113,10 +114,12 @@ export default function PreferencesSection() {
         />
 
         {/* THEME TOGGLE: Light, Dark, System */}
-        <View className="p-4">
-          <View className="mb-3 flex-row items-center justify-between">
+        <View style={{ padding: SPACE.sm }}>
+          <View style={{ marginBottom: SPACE.xs + SPACE.tight }} className="flex-row items-center justify-between">
             <View className="flex-row items-center">
-              <View className="mr-3 h-9 w-9 items-center justify-center rounded-full bg-secondary">
+              <View
+                style={{ width: CONTROL_HEIGHT.pill, height: CONTROL_HEIGHT.pill, marginRight: SPACE.xs + SPACE.tight }}
+                className="items-center justify-center rounded-full bg-secondary">
                 <Ionicons
                   name={
                     themePreference === 'system'
@@ -130,10 +133,10 @@ export default function PreferencesSection() {
                 />
               </View>
               <View>
-                <Text className="text-[15px] font-semibold tracking-tight text-card-foreground">
+                <Text style={[TYPE_SCALE.body, { fontWeight: '600' }]} className="text-card-foreground">
                   Theme
                 </Text>
-                <Text className="text-xs text-muted-foreground">
+                <Text style={[TYPE_SCALE.caption, { fontWeight: '500' }]} className="text-muted-foreground">
                   {themePreference === 'system'
                     ? `Follows device appearance (${resolvedTheme})`
                     : `${themePreference.charAt(0).toUpperCase() + themePreference.slice(1)} mode active`}

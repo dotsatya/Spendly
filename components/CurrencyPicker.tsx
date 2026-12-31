@@ -3,6 +3,7 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   Text,
   TextInput,
@@ -14,7 +15,7 @@ import cc from 'currency-codes';
 import getSymbol from 'currency-symbol-map';
 import { Check, ChevronDown, Coins, Search, X } from 'lucide-react-native';
 import { GlassSurface } from '@/components/ui/GlassSurface';
-import { RADIUS, SPACE } from '@/constants/designTokens';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TYPE_SCALE } from '@/constants/designTokens';
 import { useThemeColors } from '@/lib/theme';
 
 export type CurrencyEntry = {
@@ -104,28 +105,39 @@ export function CurrencyPickerModal({
         style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
         {/* Header */}
         <View
-          className="flex-row items-center justify-between border-b border-border pb-3 pt-4"
-          style={{ paddingHorizontal: 20 }}>
+          className="flex-row items-center justify-between border-b border-border"
+          style={{
+            paddingHorizontal: SPACE.sm,
+            paddingTop: SPACE.sm,
+            paddingBottom: SPACE.xs + SPACE.tight,
+          }}>
           <View>
-            <Text className="text-2xl font-extrabold tracking-tight text-foreground">
+            <Text style={TYPE_SCALE.title} className="text-foreground">
               Select Currency
             </Text>
-            <Text className="mt-0.5 text-xs text-muted-foreground">
+            <Text style={[TYPE_SCALE.caption, { marginTop: 2, fontWeight: '500' }]} className="text-muted-foreground">
               {ALL_CURRENCIES.length} currencies available
             </Text>
           </View>
           <Pressable
             onPress={handleClose}
             hitSlop={8}
-            className="h-9 w-9 items-center justify-center rounded-full bg-secondary active:bg-accent">
+            style={{ width: CONTROL_HEIGHT.compact, height: CONTROL_HEIGHT.compact, borderRadius: RADIUS.full }}
+            className="items-center justify-center bg-secondary active:bg-accent">
             <X size={16} color={colors.foreground} strokeWidth={2.4} />
           </Pressable>
         </View>
 
         {/* Search */}
-        <View className="py-3" style={{ paddingHorizontal: 20 }}>
+        <View style={{ paddingHorizontal: SPACE.sm, paddingVertical: SPACE.xs + SPACE.tight }}>
           <View
-            className={`h-12 flex-row items-center gap-2.5 rounded-2xl border bg-muted/40 px-4 ${
+            style={{
+              height: CONTROL_HEIGHT.input,
+              borderRadius: RADIUS.md,
+              paddingHorizontal: SPACE.sm,
+              gap: SPACE.xs,
+            }}
+            className={`flex-row items-center border bg-muted/40 ${
               focused ? 'border-foreground/40' : 'border-input'
             }`}>
             <Search size={16} color={colors.mutedForeground} />
@@ -136,7 +148,8 @@ export function CurrencyPickerModal({
               onBlur={() => setFocused(false)}
               placeholder="Search by code, name, or symbol…"
               placeholderTextColor={colors.mutedForeground}
-              className="flex-1 text-sm text-foreground"
+              style={[TYPE_SCALE.body, { flex: 1, paddingVertical: 0 }]}
+              className="text-foreground"
             />
             {search.length > 0 ? (
               <Pressable
@@ -150,16 +163,20 @@ export function CurrencyPickerModal({
         </View>
 
         {/* Currency list */}
-        <KeyboardAvoidingView behavior="padding" className="flex-1">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          className="flex-1">
           <FlatList
           data={filtered}
           keyExtractor={(item) => item.code}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
+          contentContainerStyle={{ paddingHorizontal: SPACE.sm, paddingBottom: SPACE.lg }}
           ListEmptyComponent={
-            <View className="items-center py-12">
-              <Text className="text-sm font-semibold text-foreground">No matching currencies</Text>
-              <Text className="mt-1 text-xs text-muted-foreground">
+            <View style={{ paddingVertical: SPACE.xxl }} className="items-center">
+              <Text style={[TYPE_SCALE.body, { fontWeight: '600' }]} className="text-foreground">
+                No matching currencies
+              </Text>
+              <Text style={[TYPE_SCALE.caption, { marginTop: SPACE.tight, fontWeight: '500' }]} className="text-muted-foreground">
                 Try searching by ISO code like USD, INR, or EUR.
               </Text>
             </View>
@@ -167,24 +184,29 @@ export function CurrencyPickerModal({
           renderItem={({ item }) => {
             const active = item.code === selectedCode;
             const rowContent = (
-              <View className="flex-row items-center px-3.5 py-3">
+              <View style={{ paddingHorizontal: SPACE.sm, paddingVertical: SPACE.xs + SPACE.tight }} className="flex-row items-center">
                 <View
-                  className={`mr-3.5 h-10 w-10 items-center justify-center rounded-full ${
+                  style={{
+                    marginRight: SPACE.xs + SPACE.tight,
+                    width: CONTROL_HEIGHT.compact,
+                    height: CONTROL_HEIGHT.compact,
+                    borderRadius: RADIUS.full,
+                  }}
+                  className={`items-center justify-center ${
                     active ? 'bg-primary' : 'bg-secondary'
                   }`}>
                   <Text
-                    className={`text-sm font-bold ${
-                      active ? 'text-primary-foreground' : 'text-foreground'
-                    }`}>
+                    style={[TYPE_SCALE.body, { fontWeight: '700' }]}
+                    className={active ? 'text-primary-foreground' : 'text-foreground'}>
                     {item.symbol}
                   </Text>
                 </View>
 
                 <View className="flex-1 pr-2">
-                  <Text className="text-[15px] font-semibold tracking-tight text-foreground">
+                  <Text style={[TYPE_SCALE.body, { fontWeight: '600' }]} className="text-foreground">
                     {item.code}
                   </Text>
-                  <Text className="mt-0.5 text-xs text-muted-foreground" numberOfLines={1}>
+                  <Text style={[TYPE_SCALE.caption, { marginTop: 2, fontWeight: '500' }]} className="text-muted-foreground" numberOfLines={1}>
                     {item.name}
                   </Text>
                 </View>
@@ -238,24 +260,32 @@ export default function CurrencyPicker({
     <>
       <GlassSurface tier="elevated" radius={RADIUS.md}>
         <View style={{ padding: SPACE.sm }}>
-          <View className="mb-1 flex-row items-center gap-2">
+          <View style={{ marginBottom: SPACE.tight, gap: SPACE.xs }} className="flex-row items-center">
             <Coins size={18} color={colors.foreground} />
-            <Text className="text-lg font-bold text-card-foreground">Primary Currency</Text>
+            <Text style={TYPE_SCALE.title} className="text-card-foreground">Primary Currency</Text>
           </View>
-          <Text className="mb-3.5 text-xs text-muted-foreground">
+          <Text style={[TYPE_SCALE.caption, { marginBottom: SPACE.sm, fontWeight: '500' }]} className="text-muted-foreground">
             Choose the currency used across your dashboard and accounts.
           </Text>
 
           <Pressable
             onPress={() => setModalOpen(true)}
-            className="flex-row items-center justify-between rounded-xl border border-input bg-background px-4 py-3.5 active:bg-accent">
-            <View className="flex-1 flex-row items-center gap-3">
-              <View className="h-9 w-9 items-center justify-center rounded-full bg-secondary">
-                <Text className="text-sm font-extrabold text-foreground">{current.symbol}</Text>
+            style={{
+              minHeight: CONTROL_HEIGHT.cta,
+              borderRadius: RADIUS.md,
+              paddingHorizontal: SPACE.sm,
+              paddingVertical: SPACE.xs + SPACE.tight,
+            }}
+            className="flex-row items-center justify-between border border-input bg-background active:bg-accent">
+            <View style={{ gap: SPACE.xs + SPACE.tight }} className="flex-1 flex-row items-center">
+              <View
+                style={{ width: CONTROL_HEIGHT.pill, height: CONTROL_HEIGHT.pill }}
+                className="items-center justify-center rounded-full bg-secondary">
+                <Text style={[TYPE_SCALE.body, { fontWeight: '800' }]} className="text-foreground">{current.symbol}</Text>
               </View>
               <View className="flex-1">
-                <Text className="text-sm font-bold text-foreground">{current.code}</Text>
-                <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+                <Text style={[TYPE_SCALE.body, { fontWeight: '700' }]} className="text-foreground">{current.code}</Text>
+                <Text style={[TYPE_SCALE.caption, { fontWeight: '500' }]} className="text-muted-foreground" numberOfLines={1}>
                   {current.name}
                 </Text>
               </View>

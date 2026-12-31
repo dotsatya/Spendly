@@ -1,12 +1,12 @@
-import { GradientIconButton } from '@/components/add-transaction/GradientIconButton';
-import { AI_GRADIENT, COLORS } from '@/constants/theme';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TYPE_SCALE } from '@/constants/designTokens';
+import { THEME } from '@/lib/theme';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { suppressNextBiometricLock } from '@/lib/biometricLock';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -16,6 +16,9 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+const ACCENT = THEME.dark.chart2; // #FF6900
+const ACCENT_SOFT = THEME.dark.chart1; // #FFB86A
 
 function CornerBracket({ position }: { position: 'tl' | 'tr' | 'bl' | 'br' }) {
   const isTop = position === 'tl' || position === 'tr';
@@ -28,7 +31,7 @@ function CornerBracket({ position }: { position: 'tl' | 'tr' | 'bl' | 'br' }) {
         position: 'absolute',
         width: 28,
         height: 28,
-        borderColor: COLORS.teal,
+        borderColor: ACCENT,
         ...(isTop ? { top: -1, borderTopWidth: 3.5 } : { bottom: -1, borderBottomWidth: 3.5 }),
         ...(isLeft ? { left: -1, borderLeftWidth: 3.5 } : { right: -1, borderRightWidth: 3.5 }),
         ...(position === 'tl' ? { borderTopLeftRadius: 20 } : {}),
@@ -75,7 +78,7 @@ function ScanLine({ frameHeight }: { frameHeight: number }) {
         },
       ]}>
       <LinearGradient
-        colors={['transparent', COLORS.teal, '#60A5FA', COLORS.teal, 'transparent']}
+        colors={['transparent', ACCENT, ACCENT_SOFT, ACCENT, 'transparent']}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
         style={{ width: '100%', height: '100%', borderRadius: 2 }}
@@ -88,10 +91,12 @@ export function ReceiptScannerModal({
   visible,
   onClose,
   onCaptured,
+  secondaryActionLabel = 'Manual',
 }: {
   visible: boolean;
   onClose: () => void;
   onCaptured: (base64: string, mimeType: string) => void;
+  secondaryActionLabel?: string;
 }) {
   const cameraRef = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
@@ -181,10 +186,22 @@ export function ReceiptScannerModal({
               <View className="w-8 bg-black/60" />
             </View>
 
-            <View className="flex-[1.2] items-center bg-black/60 pt-4">
-              <Text className="text-xs font-medium text-white/80">
-                Fit store name, date & total inside the frame
-              </Text>
+            <View
+              style={{ paddingTop: SPACE.sm }}
+              className="flex-[1.2] items-center bg-black/65">
+              <View
+                style={{
+                  borderRadius: RADIUS.full,
+                  paddingHorizontal: SPACE.sm,
+                  paddingVertical: SPACE.tight + 2,
+                  borderWidth: 1,
+                  borderColor: 'rgba(255, 255, 255, 0.14)',
+                  backgroundColor: 'rgba(18, 18, 22, 0.72)',
+                }}>
+                <Text style={[TYPE_SCALE.caption, { color: 'rgba(250, 250, 250, 0.85)' }]}>
+                  Fit store name, date & total inside the frame
+                </Text>
+              </View>
             </View>
           </View>
         ) : null}
@@ -192,63 +209,138 @@ export function ReceiptScannerModal({
         {/* Top & bottom controls */}
         <SafeAreaView className="absolute inset-0 justify-between" edges={['top', 'bottom']}>
           {/* Top bar */}
-          <View className="flex-row items-center justify-between px-5 pt-2">
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: SPACE.sm,
+              paddingTop: SPACE.xs,
+            }}>
             <Pressable
               onPress={handleClose}
-              className="h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-black/55 active:opacity-80">
-              <Feather name="x" size={19} color="#fff" />
+              style={{
+                width: CONTROL_HEIGHT.input,
+                height: CONTROL_HEIGHT.input,
+                borderRadius: RADIUS.full,
+                borderWidth: 1,
+                borderColor: 'rgba(255, 255, 255, 0.16)',
+                borderTopColor: 'rgba(255, 255, 255, 0.28)',
+                backgroundColor: 'rgba(18, 18, 22, 0.72)',
+              }}
+              className="items-center justify-center active:opacity-80">
+              <Feather name="x" size={18} color="#FAFAFA" />
             </Pressable>
 
-            <View className="flex-row items-center gap-2 rounded-full border border-white/15 bg-black/55 px-3.5 py-2">
-              <MaterialCommunityIcons name="robot-outline" size={14} color={COLORS.teal} />
-              <Text className="text-xs font-semibold text-white">AI Receipt Scan</Text>
+            <View
+              style={{
+                height: CONTROL_HEIGHT.compact,
+                borderRadius: RADIUS.full,
+                paddingHorizontal: SPACE.sm,
+                gap: SPACE.xs,
+                borderWidth: 1,
+                borderColor: 'rgba(255, 255, 255, 0.16)',
+                borderTopColor: 'rgba(255, 255, 255, 0.28)',
+                backgroundColor: 'rgba(18, 18, 22, 0.72)',
+              }}
+              className="flex-row items-center">
+              <MaterialCommunityIcons name="robot-outline" size={14} color={ACCENT_SOFT} />
+              <Text style={[TYPE_SCALE.caption, { color: '#FAFAFA', fontWeight: '600' }]}>
+                AI Receipt Scan
+              </Text>
             </View>
 
             <Pressable
               onPress={() => setTorchOn((v) => !v)}
               disabled={!permission?.granted}
-              className={`h-11 w-11 items-center justify-center rounded-full border active:opacity-80 ${
-                torchOn
-                  ? 'border-amber-400/60 bg-amber-400/20'
-                  : 'border-white/15 bg-black/55'
-              }`}>
+              style={{
+                width: CONTROL_HEIGHT.input,
+                height: CONTROL_HEIGHT.input,
+                borderRadius: RADIUS.full,
+                borderWidth: 1,
+                borderColor: torchOn ? 'rgba(255, 105, 0, 0.60)' : 'rgba(255, 255, 255, 0.16)',
+                borderTopColor: torchOn
+                  ? 'rgba(255, 184, 106, 0.80)'
+                  : 'rgba(255, 255, 255, 0.28)',
+                backgroundColor: torchOn ? 'rgba(255, 105, 0, 0.20)' : 'rgba(18, 18, 22, 0.72)',
+              }}
+              className="items-center justify-center active:opacity-80">
               <Ionicons
                 name={torchOn ? 'flash' : 'flash-outline'}
                 size={18}
-                color={torchOn ? '#FBBF24' : '#fff'}
+                color={torchOn ? ACCENT_SOFT : '#FAFAFA'}
               />
             </Pressable>
           </View>
 
           {/* Permission prompt when camera is not granted */}
           {!permission?.granted ? (
-            <View className="mx-6 items-center rounded-3xl border border-white/15 bg-zinc-900/95 px-6 py-7">
-              <View className="h-14 w-14 items-center justify-center rounded-full bg-white/10">
+            <View
+              style={{
+                marginHorizontal: SPACE.md,
+                borderRadius: RADIUS.lg,
+                paddingHorizontal: SPACE.md,
+                paddingVertical: SPACE.lg,
+                borderWidth: 1,
+                borderColor: 'rgba(255, 255, 255, 0.14)',
+                borderTopColor: 'rgba(255, 255, 255, 0.24)',
+                backgroundColor: 'rgba(18, 18, 22, 0.92)',
+              }}
+              className="items-center">
+              <View
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: RADIUS.full,
+                  borderWidth: 1,
+                  borderColor: 'rgba(255, 255, 255, 0.14)',
+                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                }}
+                className="items-center justify-center">
                 <Feather name="camera-off" size={24} color="#9CA3AF" />
               </View>
-              <Text className="mt-4 text-center text-base font-bold text-white">
+              <Text
+                style={[TYPE_SCALE.title, { color: '#FAFAFA', marginTop: SPACE.sm }]}
+                className="text-center">
                 Camera access needed
               </Text>
-              <Text className="mt-1.5 text-center text-xs leading-5 text-white/65">
+              <Text
+                style={[
+                  TYPE_SCALE.caption,
+                  { color: 'rgba(250, 250, 250, 0.65)', marginTop: SPACE.xs },
+                ]}
+                className="text-center">
                 {permission?.canAskAgain === false
                   ? 'Camera permission is disabled in Settings. You can still upload a receipt photo from your gallery.'
                   : 'Allow camera access to scan receipts, or pick an existing photo from your gallery.'}
               </Text>
 
-              <View className="mt-5 w-full gap-2.5">
+              <View style={{ marginTop: SPACE.md, width: '100%', gap: SPACE.xs }}>
                 {permission?.canAskAgain !== false ? (
                   <TouchableOpacity
                     onPress={requestPermission}
                     activeOpacity={0.85}
-                    className="h-12 items-center justify-center rounded-2xl bg-white">
-                    <Text className="text-sm font-bold text-black">Enable Camera</Text>
+                    style={{ height: CONTROL_HEIGHT.input, borderRadius: RADIUS.md }}
+                    className="items-center justify-center bg-white">
+                    <Text style={[TYPE_SCALE.body, { fontWeight: '700', color: '#0C0A09' }]}>
+                      Enable Camera
+                    </Text>
                   </TouchableOpacity>
                 ) : null}
                 <TouchableOpacity
                   onPress={handlePickFromLibrary}
                   activeOpacity={0.85}
-                  className="h-12 items-center justify-center rounded-2xl border border-white/15 bg-white/10">
-                  <Text className="text-sm font-semibold text-white">Choose from Gallery</Text>
+                  style={{
+                    height: CONTROL_HEIGHT.input,
+                    borderRadius: RADIUS.md,
+                    borderWidth: 1,
+                    borderColor: 'rgba(255, 255, 255, 0.16)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                  }}
+                  className="items-center justify-center">
+                  <Text style={[TYPE_SCALE.body, { fontWeight: '600', color: '#FAFAFA' }]}>
+                    Choose from Gallery
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -257,38 +349,93 @@ export function ReceiptScannerModal({
           )}
 
           {/* Bottom camera dock */}
-          <View className="flex-row items-center justify-between px-8 pb-5">
+          <View
+            style={{
+              marginHorizontal: SPACE.sm,
+              marginBottom: SPACE.sm,
+              borderRadius: RADIUS.lg,
+              paddingHorizontal: SPACE.md,
+              paddingVertical: SPACE.sm,
+              borderWidth: 1,
+              borderColor: 'rgba(255, 255, 255, 0.12)',
+              borderTopColor: 'rgba(255, 255, 255, 0.22)',
+              backgroundColor: 'rgba(14, 14, 18, 0.78)',
+            }}
+            className="flex-row items-center justify-between">
             <View className="w-16 items-center">
               <Pressable
                 onPress={handlePickFromLibrary}
                 disabled={capturing}
-                className="h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-black/55 active:opacity-80">
-                <Feather name="image" size={19} color="#fff" />
+                style={{
+                  width: CONTROL_HEIGHT.input,
+                  height: CONTROL_HEIGHT.input,
+                  borderRadius: RADIUS.md,
+                  borderWidth: 1,
+                  borderColor: 'rgba(255, 255, 255, 0.16)',
+                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                }}
+                className="items-center justify-center active:opacity-80">
+                <Feather name="image" size={18} color="#FAFAFA" />
               </Pressable>
-              <Text className="mt-1.5 text-[11px] font-medium text-white/75">Gallery</Text>
+              <Text
+                style={[
+                  TYPE_SCALE.caption,
+                  { color: 'rgba(250, 250, 250, 0.75)', marginTop: SPACE.tight },
+                ]}>
+                Gallery
+              </Text>
             </View>
 
-            <View className="items-center justify-center rounded-full border-2 border-white/25 p-1">
-              <GradientIconButton
-                icon="camera"
-                colors={[AI_GRADIENT[1], AI_GRADIENT[0]]}
-                size={72}
-                iconSize={26}
-                loading={capturing}
-                disabled={!permission?.granted}
-                borderColor="rgba(255,255,255,0.9)"
+            <View
+              style={{
+                borderRadius: RADIUS.full,
+                borderWidth: 2,
+                borderColor: 'rgba(255, 255, 255, 0.28)',
+                padding: 4,
+              }}>
+              <TouchableOpacity
                 onPress={handleCapture}
-              />
+                disabled={!permission?.granted || capturing}
+                activeOpacity={0.85}
+                style={{
+                  width: 64,
+                  height: 64,
+                  borderRadius: RADIUS.full,
+                  backgroundColor: '#FAFAFA',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: !permission?.granted || capturing ? 0.55 : 1,
+                }}>
+                {capturing ? (
+                  <ActivityIndicator size="small" color="#0C0A09" />
+                ) : (
+                  <Feather name="camera" size={24} color="#0C0A09" />
+                )}
+              </TouchableOpacity>
             </View>
 
             <View className="w-16 items-center">
               <Pressable
                 onPress={handleClose}
                 disabled={capturing}
-                className="h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-black/55 active:opacity-80">
-                <Feather name="edit-3" size={18} color="#fff" />
+                style={{
+                  width: CONTROL_HEIGHT.input,
+                  height: CONTROL_HEIGHT.input,
+                  borderRadius: RADIUS.md,
+                  borderWidth: 1,
+                  borderColor: 'rgba(255, 255, 255, 0.16)',
+                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                }}
+                className="items-center justify-center active:opacity-80">
+                <Feather name="x" size={18} color="#FAFAFA" />
               </Pressable>
-              <Text className="mt-1.5 text-[11px] font-medium text-white/75">Manual</Text>
+              <Text
+                style={[
+                  TYPE_SCALE.caption,
+                  { color: 'rgba(250, 250, 250, 0.75)', marginTop: SPACE.tight },
+                ]}>
+                {secondaryActionLabel}
+              </Text>
             </View>
           </View>
         </SafeAreaView>

@@ -16,7 +16,7 @@ import { File } from 'expo-file-system';
 import { LinearGradient } from 'expo-linear-gradient';
 import { X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Pressable, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -160,6 +160,7 @@ export function VoiceRecorderModal({
 }) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
 
   const [status, setStatus] = useState<Status>('idle');
@@ -283,7 +284,10 @@ export function VoiceRecorderModal({
         {/* Bottom sheet matching Spendly's theme */}
         <View
           className="rounded-t-3xl border-t border-border bg-background px-6 pt-3"
-          style={{ paddingBottom: insets.bottom + 24 }}>
+          style={{
+            maxHeight: Math.max(240, windowHeight - insets.top - 8),
+            paddingBottom: insets.bottom + 24,
+          }}>
           {/* Grab handle */}
           <View className="mb-4 h-1 w-10 self-center rounded-full bg-muted-foreground/30" />
 
@@ -292,12 +296,12 @@ export function VoiceRecorderModal({
             <View
               className="flex-row items-center gap-1.5 rounded-full border px-3 py-1.5"
               style={{
-                borderColor: `${COLORS.teal}45`,
-                backgroundColor: `${COLORS.teal}15`,
+                borderColor: `${COLORS.accent}45`,
+                backgroundColor: `${COLORS.accent}15`,
               }}>
-              <MaterialCommunityIcons name="robot-outline" size={14} color={COLORS.teal} />
+              <MaterialCommunityIcons name="robot-outline" size={14} color={COLORS.accent} />
               <Text
-                style={{ color: COLORS.teal }}
+                style={{ color: COLORS.accent }}
                 className="text-[11px] font-bold uppercase tracking-wider">
                 AI Voice Log
               </Text>
@@ -390,8 +394,8 @@ export function VoiceRecorderModal({
               <View className="my-7 h-28 w-28 items-center justify-center">
                 {status === 'idle' && (
                   <>
-                    <PulseRing delay={0} active color={COLORS.teal} />
-                    <PulseRing delay={800} active color={COLORS.teal} />
+                    <PulseRing delay={0} active color={COLORS.accent} />
+                    <PulseRing delay={800} active color={COLORS.accent} />
                   </>
                 )}
                 {status === 'recording' && (

@@ -12,7 +12,7 @@ import {
   INCOME_CATEGORIES,
 } from '@/constants/categories';
 import { GlassSurface } from '@/components/ui/GlassSurface';
-import { RADIUS, SPACE, TYPE_SCALE } from '@/constants/designTokens';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TABULAR_NUMS, TYPE_SCALE } from '@/constants/designTokens';
 import { AI_GRADIENT, AI_GRADIENT_REVERSE } from '@/constants/theme';
 import { useCreateTransaction } from '@/hooks/mutation/useTransactionMutations';
 import { useAccountsQuery } from '@/hooks/queries/useAccountsQuery';
@@ -24,6 +24,7 @@ import {
 } from '@/lib/services/extractTransaction';
 import { InputMethod } from '@/lib/services/transactions';
 import { useThemeColors } from '@/lib/theme';
+import { getUserFriendlyError } from '@/lib/utils/network';
 import { formatPrice } from '@/lib/utils/utils';
 import { useUserStore } from '@/store/userStore';
 import { useUser } from '@clerk/expo';
@@ -43,7 +44,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   ActivityIndicator,
@@ -93,6 +94,7 @@ export default function AddTransactionScreen() {
   const { mutateAsync: createTransaction, isPending: saving } = useCreateTransaction();
 
   const [error, setError] = useState('');
+  const submittingRef = useRef(false);
   const [amountFocused, setAmountFocused] = useState(false);
   const [noteFocused, setNoteFocused] = useState(false);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
@@ -202,7 +204,10 @@ export default function AddTransactionScreen() {
       setInputMethod('RECEIPT_SCAN');
     } catch (err) {
       console.error('Receipt scan failed:', err);
-      Alert.alert('Error', "Couldn't read that receipt. Try again or enter it manually.");
+      Alert.alert(
+        'Error',
+        getUserFriendlyError(err, "Couldn't read that receipt. Try again or enter it manually.")
+      );
     } finally {
       setScanning(false);
     }
@@ -215,33 +220,40 @@ export default function AddTransactionScreen() {
   };
 
   const onSubmit = async (values: TransactionFormValues) => {
-    if (!user) return;
+    if (!user || submittingRef.current) return;
+    submittingRef.current = true;
 
     setError('');
-    const parsed = parseFloat(values.amount.replace(/,/g, ''));
+    try {
+      const parsed = parseFloat(values.amount.replace(/,/g, ''));
 
-    const { error: createError } = await createTransaction({
-      user_id: user.id,
-      account_id: values.accountId,
-      type: values.type,
-      amount: parsed,
-      category: values.category,
-      description: values.description?.trim() || null,
-      date: values.date.toISOString(),
-      input_method: inputMethod,
-      voice_transcript: inputMethod === 'VOICE' ? voiceTranscript : null,
-    });
+      const { error: createError } = await createTransaction({
+        user_id: user.id,
+        account_id: values.accountId,
+        type: values.type,
+        amount: parsed,
+        category: values.category,
+        description: values.description?.trim() || null,
+        date: values.date.toISOString(),
+        input_method: inputMethod,
+        voice_transcript: inputMethod === 'VOICE' ? voiceTranscript : null,
+      });
 
-    if (createError) {
-      setError('Something went wrong. Please try again.');
-      return;
-    }
+      if (createError) {
+        setError(getUserFriendlyError(createError, 'Something went wrong. Please try again.'));
+        return;
+      }
 
-    handleReset();
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace('/(root)/(tabs)/transactions');
+      handleReset();
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/(root)/(tabs)/transactions');
+      }
+    } catch (err) {
+      setError(getUserFriendlyError(err, 'Something went wrong. Please try again.'));
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -277,9 +289,15 @@ export default function AddTransactionScreen() {
         {isAI && (
           <Pressable
             onPress={handleReset}
-            className="flex-row items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1.5 active:opacity-80">
+            style={{
+              height: CONTROL_HEIGHT.chip,
+              borderRadius: RADIUS.full,
+              paddingHorizontal: SPACE.xs + SPACE.tight,
+              gap: SPACE.tight,
+            }}
+            className="flex-row items-center border border-border bg-secondary active:opacity-80">
             <Sparkles size={12} color={colors.foreground} />
-            <Text className="text-[11px] font-bold text-foreground">
+            <Text style={TYPE_SCALE.caption} className="text-foreground">
               {inputMethod === 'RECEIPT_SCAN' ? 'Scanned' : 'Voice'}
             </Text>
             <RotateCcw size={11} color={colors.foreground} />
@@ -289,44 +307,70 @@ export default function AddTransactionScreen() {
 
       <KeyboardAvoidingView behavior="padding" className="flex-1">
         {loadingAccounts ? (
-          <View className="gap-4 px-5 pt-2">
-            <View className="flex-row gap-3">
-              <View className="h-[104px] flex-1 rounded-3xl bg-muted" />
-              <View className="h-[104px] flex-1 rounded-3xl bg-muted" />
+          <View style={{ gap: SPACE.sm, paddingHorizontal: SPACE.sm, paddingTop: SPACE.xs }}>
+            <View style={{ flexDirection: 'row', gap: SPACE.xs + SPACE.tight }}>
+              <View style={{ height: 72, borderRadius: RADIUS.md }} className="flex-1 bg-muted" />
+              <View style={{ height: 72, borderRadius: RADIUS.md }} className="flex-1 bg-muted" />
             </View>
-            <View className="h-36 rounded-3xl bg-muted" />
-            <View className="h-28 rounded-2xl bg-muted" />
+            <View style={{ height: 144, borderRadius: RADIUS.md }} className="bg-muted" />
+            <View style={{ height: 112, borderRadius: RADIUS.md }} className="bg-muted" />
           </View>
         ) : accountsError ? (
-          <View className="flex-1 items-center justify-center px-10">
-            <View className="h-14 w-14 items-center justify-center rounded-full bg-destructive/10">
+          <View style={{ paddingHorizontal: SPACE.lg }} className="flex-1 items-center justify-center">
+            <View
+              style={{ width: CONTROL_HEIGHT.cta, height: CONTROL_HEIGHT.cta, borderRadius: RADIUS.full }}
+              className="items-center justify-center bg-destructive/10">
               <Feather name="alert-circle" size={24} color={colors.destructive} />
             </View>
-            <Text className="mt-4 text-base font-bold text-foreground">
+            <Text style={[TYPE_SCALE.title, { marginTop: SPACE.sm }]} className="text-foreground">
               Couldn&apos;t load accounts
             </Text>
-            <Text className="mt-1 text-center text-xs leading-5 text-muted-foreground">
+            <Text
+              style={[TYPE_SCALE.caption, { marginTop: SPACE.tight, fontWeight: '500' }]}
+              className="text-center text-muted-foreground">
               Check your connection and try again.
             </Text>
             <Pressable
               onPress={() => refetchAccounts()}
-              className="mt-5 h-11 items-center justify-center rounded-full bg-primary px-6 active:opacity-90">
-              <Text className="text-sm font-bold text-primary-foreground">Retry</Text>
+              style={{
+                marginTop: SPACE.md,
+                height: CONTROL_HEIGHT.compact,
+                borderRadius: RADIUS.full,
+                paddingHorizontal: SPACE.md,
+              }}
+              className="items-center justify-center bg-primary active:opacity-90">
+              <Text style={[TYPE_SCALE.caption, { fontWeight: '700' }]} className="text-primary-foreground">
+                Retry
+              </Text>
             </Pressable>
           </View>
         ) : accounts.length === 0 ? (
-          <View className="flex-1 items-center justify-center px-10">
-            <View className="h-14 w-14 items-center justify-center rounded-full bg-secondary">
+          <View style={{ paddingHorizontal: SPACE.lg }} className="flex-1 items-center justify-center">
+            <View
+              style={{ width: CONTROL_HEIGHT.cta, height: CONTROL_HEIGHT.cta, borderRadius: RADIUS.full }}
+              className="items-center justify-center bg-secondary">
               <Feather name="credit-card" size={24} color={colors.mutedForeground} />
             </View>
-            <Text className="mt-4 text-base font-bold text-foreground">No accounts found</Text>
-            <Text className="mt-1 text-center text-xs leading-5 text-muted-foreground">
+            <Text style={[TYPE_SCALE.title, { marginTop: SPACE.sm }]} className="text-foreground">
+              No accounts found
+            </Text>
+            <Text
+              style={[TYPE_SCALE.caption, { marginTop: SPACE.tight, fontWeight: '500' }]}
+              className="text-center text-muted-foreground">
               Create or sync an account in Profile before logging a transaction.
             </Text>
             <Pressable
               onPress={() => router.push('/(root)/(tabs)/profile')}
-              className="mt-5 h-11 items-center justify-center rounded-full bg-primary px-6 active:opacity-90">
-              <Text className="text-sm font-bold text-primary-foreground">Go to Profile</Text>
+              style={{
+                marginTop: SPACE.md,
+                height: CONTROL_HEIGHT.compact,
+                borderRadius: RADIUS.full,
+                paddingHorizontal: SPACE.md,
+              }}
+              className="items-center justify-center bg-primary active:opacity-90">
+              <Text style={[TYPE_SCALE.caption, { fontWeight: '700' }]} className="text-primary-foreground">
+                Go to Profile
+              </Text>
             </Pressable>
           </View>
         ) : (
@@ -334,12 +378,12 @@ export default function AddTransactionScreen() {
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
-              paddingHorizontal: 20,
-              paddingTop: 4,
-              paddingBottom: 28,
+              paddingHorizontal: SPACE.sm,
+              paddingTop: SPACE.tight,
+              paddingBottom: SPACE.lg,
             }}>
             {/* ===== AI Capture Shortcuts ===== */}
-            <View className="mb-5 flex-row gap-3">
+            <View style={{ marginBottom: SPACE.sm, flexDirection: 'row', gap: SPACE.xs + SPACE.tight }}>
               <AIActionCard
                 icon="camera"
                 title="Scan Bills"
@@ -378,7 +422,14 @@ export default function AddTransactionScreen() {
             <GlassSurface tier="elevated" radius={RADIUS.md} style={{ marginBottom: SPACE.sm }}>
               <View style={{ padding: SPACE.sm }}>
               {/* Segmented Type Toggle */}
-              <View className="mb-4 flex-row rounded-2xl bg-secondary p-1">
+              <View
+                style={{
+                  marginBottom: SPACE.sm,
+                  borderRadius: RADIUS.md,
+                  padding: SPACE.tight,
+                  flexDirection: 'row',
+                }}
+                className="bg-secondary">
                 {TYPE_OPTIONS.map((t) => {
                   const active = type === t.key;
                   const isExpense = t.key === 'EXPENSE';
@@ -389,9 +440,16 @@ export default function AddTransactionScreen() {
                         setValue('type', t.key);
                         setValue('category', '' as CategoryKey);
                       }}
-                      className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-xl py-2.5 ${
-                        active ? 'bg-primary' : ''
-                      }`}>
+                      style={{
+                        flex: 1,
+                        height: CONTROL_HEIGHT.segment,
+                        borderRadius: RADIUS.md - SPACE.tight,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: SPACE.tight,
+                      }}
+                      className={active ? 'bg-primary' : ''}>
                       {isExpense ? (
                         <ArrowDownRight
                           size={15}
@@ -404,9 +462,8 @@ export default function AddTransactionScreen() {
                         />
                       )}
                       <Text
-                        className={`text-xs font-bold ${
-                          active ? 'text-primary-foreground' : 'text-muted-foreground'
-                        }`}>
+                        style={TYPE_SCALE.caption}
+                        className={active ? 'text-primary-foreground' : 'text-muted-foreground'}>
                         {t.label}
                       </Text>
                     </Pressable>
@@ -415,11 +472,19 @@ export default function AddTransactionScreen() {
               </View>
 
               {/* Hero Amount Input */}
-              <Text className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+              <Text
+                style={[TYPE_SCALE.caption, { textTransform: 'uppercase', letterSpacing: 1.2 }]}
+                className="text-muted-foreground">
                 Amount
               </Text>
               <View
-                className={`mt-2 h-14 flex-row items-center rounded-2xl border bg-muted/40 px-4 ${
+                style={{
+                  marginTop: SPACE.xs,
+                  height: CONTROL_HEIGHT.cta,
+                  borderRadius: RADIUS.md,
+                  paddingHorizontal: SPACE.sm,
+                }}
+                className={`flex-row items-center border bg-muted/40 ${
                   errors.amount
                     ? 'border-destructive'
                     : amountFocused
@@ -427,11 +492,12 @@ export default function AddTransactionScreen() {
                       : 'border-input'
                 }`}>
                 <Text
-                  className={`mr-2 text-xl font-extrabold ${
+                  style={[TYPE_SCALE.title, { marginRight: SPACE.xs }]}
+                  className={
                     type === 'INCOME'
                       ? 'text-emerald-600 dark:text-emerald-400'
                       : 'text-red-500 dark:text-red-400'
-                  }`}>
+                  }>
                   {currencySymbol}
                 </Text>
                 <Controller
@@ -452,14 +518,14 @@ export default function AddTransactionScreen() {
                       placeholder="0.00"
                       placeholderTextColor={colors.mutedForeground}
                       keyboardType="decimal-pad"
-                      style={{ paddingVertical: 0 }}
-                      className="flex-1 text-2xl font-extrabold tracking-tight text-foreground"
+                      style={[TYPE_SCALE.title, TABULAR_NUMS, { flex: 1, paddingVertical: 0 }]}
+                      className="text-foreground"
                     />
                   )}
                 />
               </View>
               {errors.amount ? (
-                <Text className="mt-1.5 text-xs font-medium text-destructive">
+                <Text style={[TYPE_SCALE.caption, { marginTop: SPACE.tight }]} className="text-destructive">
                   {errors.amount.message}
                 </Text>
               ) : null}
@@ -467,25 +533,34 @@ export default function AddTransactionScreen() {
             </GlassSurface>
 
             {/* ===== Category Dropdown ===== */}
-            <View className="mb-5">
-              <View className="mb-2.5 flex-row items-center justify-between">
-                <Text className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+            <View style={{ marginBottom: SPACE.sm }}>
+              <View style={{ marginBottom: SPACE.xs }} className="flex-row items-center justify-between">
+                <Text
+                  style={[TYPE_SCALE.caption, { textTransform: 'uppercase', letterSpacing: 1.2 }]}
+                  className="text-muted-foreground">
                   Category
                 </Text>
-                <Text className="text-[11px] text-muted-foreground">
+                <Text style={[TYPE_SCALE.caption, { fontWeight: '500' }]} className="text-muted-foreground">
                   {categories.length} {type === 'INCOME' ? 'income' : 'expense'} types
                 </Text>
               </View>
 
               <Pressable
                 onPress={() => setCategoryPickerOpen(true)}
-                className={`h-12 flex-row items-center justify-between rounded-2xl border bg-card px-4 active:bg-accent ${
+                style={{
+                  height: CONTROL_HEIGHT.input,
+                  borderRadius: RADIUS.md,
+                  paddingHorizontal: SPACE.sm,
+                }}
+                className={`flex-row items-center justify-between border bg-card active:bg-accent ${
                   errors.category ? 'border-destructive' : 'border-input'
                 }`}>
-                <View className="flex-row items-center gap-3">
+                <View style={{ gap: SPACE.xs + SPACE.tight }} className="flex-row items-center">
                   {activeCategoryConfig && category ? (
                     <>
-                      <View className="h-8 w-8 items-center justify-center rounded-full bg-secondary">
+                      <View
+                        style={{ width: CONTROL_HEIGHT.chip, height: CONTROL_HEIGHT.chip }}
+                        className="items-center justify-center rounded-full bg-secondary">
                         <CategoryIconGlyph
                           category={category}
                           size={15}
@@ -493,16 +568,18 @@ export default function AddTransactionScreen() {
                           strokeWidth={1.9}
                         />
                       </View>
-                      <Text className="text-sm font-semibold text-foreground">
+                      <Text style={[TYPE_SCALE.body, { fontWeight: '600' }]} className="text-foreground">
                         {activeCategoryConfig.label}
                       </Text>
                     </>
                   ) : (
                     <>
-                      <View className="h-8 w-8 items-center justify-center rounded-full bg-secondary">
+                      <View
+                        style={{ width: CONTROL_HEIGHT.chip, height: CONTROL_HEIGHT.chip }}
+                        className="items-center justify-center rounded-full bg-secondary">
                         <Feather name="tag" size={14} color={colors.mutedForeground} />
                       </View>
-                      <Text className="text-sm text-muted-foreground">
+                      <Text style={TYPE_SCALE.body} className="text-muted-foreground">
                         {type === 'INCOME' ? 'Choose income source' : 'Choose where you spent'}
                       </Text>
                     </>
@@ -511,15 +588,20 @@ export default function AddTransactionScreen() {
                 <ChevronDown size={16} color={colors.mutedForeground} />
               </Pressable>
               {errors.category ? (
-                <Text className="mt-1.5 text-xs font-medium text-destructive">
+                <Text style={[TYPE_SCALE.caption, { marginTop: SPACE.tight }]} className="text-destructive">
                   {errors.category.message}
                 </Text>
               ) : null}
             </View>
 
             {/* ===== Account ===== */}
-            <View className="mb-5">
-              <Text className="mb-2.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+            <View style={{ marginBottom: SPACE.sm }}>
+              <Text
+                style={[
+                  TYPE_SCALE.caption,
+                  { marginBottom: SPACE.xs, textTransform: 'uppercase', letterSpacing: 1.2 },
+                ]}
+                className="text-muted-foreground">
                 Account
               </Text>
               <PillGroup
@@ -533,7 +615,7 @@ export default function AddTransactionScreen() {
                 onChange={(key) => setValue('accountId', key)}
               />
               {errors.accountId ? (
-                <Text className="mt-1.5 text-xs font-medium text-destructive">
+                <Text style={[TYPE_SCALE.caption, { marginTop: SPACE.tight }]} className="text-destructive">
                   {errors.accountId.message}
                 </Text>
               ) : null}
@@ -544,25 +626,32 @@ export default function AddTransactionScreen() {
               <View style={{ padding: SPACE.sm, gap: SPACE.sm }}>
               {/* Date Selector */}
               <View>
-                <View className="mb-2 flex-row items-center justify-between">
-                  <Text className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+                <View style={{ marginBottom: SPACE.xs }} className="flex-row items-center justify-between">
+                  <Text
+                    style={[TYPE_SCALE.caption, { textTransform: 'uppercase', letterSpacing: 1.2 }]}
+                    className="text-muted-foreground">
                     Date
                   </Text>
-                  <View className="flex-row gap-1.5">
+                  <View style={{ flexDirection: 'row', gap: SPACE.xs }}>
                     <Pressable
                       onPress={() => {
                         setValue('date', new Date());
                         setDatePickerOpen(false);
                       }}
-                      className={`rounded-full border px-2.5 py-1 ${
+                      style={{
+                        height: CONTROL_HEIGHT.chip,
+                        borderRadius: RADIUS.full,
+                        paddingHorizontal: SPACE.xs + SPACE.tight,
+                        justifyContent: 'center',
+                      }}
+                      className={`border ${
                         isToday(date)
                           ? 'border-foreground bg-primary'
                           : 'border-border bg-background'
                       }`}>
                       <Text
-                        className={`text-[11px] font-semibold ${
-                          isToday(date) ? 'text-primary-foreground' : 'text-muted-foreground'
-                        }`}>
+                        style={TYPE_SCALE.caption}
+                        className={isToday(date) ? 'text-primary-foreground' : 'text-muted-foreground'}>
                         Today
                       </Text>
                     </Pressable>
@@ -571,15 +660,20 @@ export default function AddTransactionScreen() {
                         setValue('date', subDays(new Date(), 1));
                         setDatePickerOpen(false);
                       }}
-                      className={`rounded-full border px-2.5 py-1 ${
+                      style={{
+                        height: CONTROL_HEIGHT.chip,
+                        borderRadius: RADIUS.full,
+                        paddingHorizontal: SPACE.xs + SPACE.tight,
+                        justifyContent: 'center',
+                      }}
+                      className={`border ${
                         isYesterday(date)
                           ? 'border-foreground bg-primary'
                           : 'border-border bg-background'
                       }`}>
                       <Text
-                        className={`text-[11px] font-semibold ${
-                          isYesterday(date) ? 'text-primary-foreground' : 'text-muted-foreground'
-                        }`}>
+                        style={TYPE_SCALE.caption}
+                        className={isYesterday(date) ? 'text-primary-foreground' : 'text-muted-foreground'}>
                         Yesterday
                       </Text>
                     </Pressable>
@@ -588,12 +682,19 @@ export default function AddTransactionScreen() {
 
                 <Pressable
                   onPress={() => setDatePickerOpen((v) => !v)}
-                  className={`h-12 flex-row items-center justify-between rounded-2xl border bg-muted/40 px-4 ${
+                  style={{
+                    height: CONTROL_HEIGHT.input,
+                    borderRadius: RADIUS.md,
+                    paddingHorizontal: SPACE.sm,
+                  }}
+                  className={`flex-row items-center justify-between border bg-muted/40 ${
                     datePickerOpen ? 'border-foreground' : 'border-input'
                   }`}>
-                  <View className="flex-row items-center gap-2.5">
+                  <View style={{ gap: SPACE.xs }} className="flex-row items-center">
                     <Calendar size={16} color={colors.mutedForeground} />
-                    <Text className="text-sm font-medium text-foreground">{dateLabel}</Text>
+                    <Text style={TYPE_SCALE.body} className="text-foreground">
+                      {dateLabel}
+                    </Text>
                   </View>
                   <Feather
                     name={datePickerOpen ? 'chevron-up' : 'chevron-down'}
@@ -603,7 +704,9 @@ export default function AddTransactionScreen() {
                 </Pressable>
 
                 {datePickerOpen ? (
-                  <View className="mt-2.5 overflow-hidden rounded-2xl border border-border bg-background p-2">
+                  <View
+                    style={{ marginTop: SPACE.xs, borderRadius: RADIUS.md, padding: SPACE.xs }}
+                    className="overflow-hidden border border-border bg-background">
                     <CalendarPicker
                       value={date}
                       maximumDate={new Date()}
@@ -618,7 +721,12 @@ export default function AddTransactionScreen() {
 
               {/* Description / Note */}
               <View>
-                <Text className="mb-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+                <Text
+                  style={[
+                    TYPE_SCALE.caption,
+                    { marginBottom: SPACE.xs, textTransform: 'uppercase', letterSpacing: 1.2 },
+                  ]}
+                  className="text-muted-foreground">
                   Note (optional)
                 </Text>
                 <Controller
@@ -626,7 +734,13 @@ export default function AddTransactionScreen() {
                   name="description"
                   render={({ field: { value, onChange, onBlur } }) => (
                     <View
-                      className={`h-12 flex-row items-center gap-2.5 rounded-2xl border bg-muted/40 px-4 ${
+                      style={{
+                        height: CONTROL_HEIGHT.input,
+                        borderRadius: RADIUS.md,
+                        paddingHorizontal: SPACE.sm,
+                        gap: SPACE.xs,
+                      }}
+                      className={`flex-row items-center border bg-muted/40 ${
                         noteFocused ? 'border-foreground' : 'border-input'
                       }`}>
                       <FileText size={16} color={colors.mutedForeground} />
@@ -640,7 +754,8 @@ export default function AddTransactionScreen() {
                         }}
                         placeholder="e.g. Swiggy dinner, Uber ride"
                         placeholderTextColor={colors.mutedForeground}
-                        className="flex-1 text-sm text-foreground"
+                        style={[TYPE_SCALE.body, { flex: 1, paddingVertical: 0 }]}
+                        className="text-foreground"
                       />
                       {value ? (
                         <Pressable
@@ -658,9 +773,19 @@ export default function AddTransactionScreen() {
             </GlassSurface>
 
             {error ? (
-              <View className="mb-4 flex-row items-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3">
+              <View
+                style={{
+                  marginBottom: SPACE.sm,
+                  borderRadius: RADIUS.md,
+                  paddingHorizontal: SPACE.sm,
+                  paddingVertical: SPACE.xs + SPACE.tight,
+                  gap: SPACE.xs,
+                }}
+                className="flex-row items-center border border-destructive/30 bg-destructive/10">
                 <Feather name="alert-circle" size={16} color={colors.destructive} />
-                <Text className="flex-1 text-xs font-medium text-destructive">{error}</Text>
+                <Text style={[TYPE_SCALE.caption, { flex: 1 }]} className="text-destructive">
+                  {error}
+                </Text>
               </View>
             ) : null}
 
@@ -671,11 +796,16 @@ export default function AddTransactionScreen() {
               }}
               disabled={saving}
               activeOpacity={0.85}
-              className={`h-14 flex-row items-center justify-center gap-2 rounded-2xl bg-primary shadow-sm ${
+              style={{
+                height: CONTROL_HEIGHT.cta,
+                borderRadius: RADIUS.md,
+                gap: SPACE.xs,
+              }}
+              className={`flex-row items-center justify-center bg-primary shadow-sm ${
                 saving ? 'opacity-70' : ''
               }`}>
               {saving ? <ActivityIndicator size="small" color={colors.primaryForeground} /> : null}
-              <Text className="text-[15px] font-bold text-primary-foreground">
+              <Text style={[TYPE_SCALE.body, { fontWeight: '700' }]} className="text-primary-foreground">
                 {saving ? 'Saving…' : type === 'INCOME' ? 'Save Income' : 'Save Expense'}
               </Text>
             </TouchableOpacity>
@@ -717,14 +847,23 @@ export default function AddTransactionScreen() {
           setCategorySearch('');
           setCategoryPickerOpen(false);
         }}>
-        <View className="mb-3 h-11 flex-row items-center gap-2 rounded-2xl border border-input bg-muted/40 px-3.5">
+        <View
+          style={{
+            marginBottom: SPACE.xs + SPACE.tight,
+            height: CONTROL_HEIGHT.input,
+            borderRadius: RADIUS.md,
+            paddingHorizontal: SPACE.sm,
+            gap: SPACE.xs,
+          }}
+          className="flex-row items-center border border-input bg-muted/40">
           <Search size={15} color={colors.mutedForeground} />
           <TextInput
             value={categorySearch}
             onChangeText={setCategorySearch}
             placeholder="Search category…"
             placeholderTextColor={colors.mutedForeground}
-            className="flex-1 text-sm text-foreground"
+            style={[TYPE_SCALE.body, { flex: 1, paddingVertical: 0 }]}
+            className="text-foreground"
           />
           {categorySearch.length > 0 ? (
             <Pressable
@@ -737,13 +876,16 @@ export default function AddTransactionScreen() {
         </View>
 
         <ScrollView
-          style={{ maxHeight: 320 }}
+          style={{ maxHeight: 280 }}
+          nestedScrollEnabled
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled">
           {filteredCategories.length === 0 ? (
-            <View className="items-center py-8">
-              <Text className="text-sm font-semibold text-foreground">No matching categories</Text>
-              <Text className="mt-1 text-xs text-muted-foreground">
+            <View style={{ paddingVertical: SPACE.lg }} className="items-center">
+              <Text style={[TYPE_SCALE.body, { fontWeight: '600' }]} className="text-foreground">
+                No matching categories
+              </Text>
+              <Text style={[TYPE_SCALE.caption, { marginTop: SPACE.tight, fontWeight: '500' }]} className="text-muted-foreground">
                 Try a different keyword or clear search.
               </Text>
             </View>
@@ -752,9 +894,12 @@ export default function AddTransactionScreen() {
               {filteredCategories.map((c) => {
                 const active = c.key === category;
                 const tileContent = (
-                  <View className="flex-row items-center gap-2.5 px-3 py-3">
+                  <View
+                    style={{ paddingHorizontal: SPACE.xs + SPACE.tight, paddingVertical: SPACE.xs + SPACE.tight, gap: SPACE.xs }}
+                    className="flex-row items-center">
                     <View
-                      className={`h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                      style={{ width: CONTROL_HEIGHT.pill, height: CONTROL_HEIGHT.pill }}
+                      className={`shrink-0 items-center justify-center rounded-full ${
                         active ? 'bg-foreground' : 'bg-secondary'
                       }`}>
                       <CategoryIconGlyph
@@ -766,7 +911,8 @@ export default function AddTransactionScreen() {
                     </View>
                     <Text
                       numberOfLines={1}
-                      className="flex-1 text-[13px] font-semibold text-foreground">
+                      style={[TYPE_SCALE.caption, { flex: 1 }]}
+                      className="text-foreground">
                       {c.label}
                     </Text>
                   </View>
@@ -786,7 +932,7 @@ export default function AddTransactionScreen() {
                         {tileContent}
                       </GlassSurface>
                     ) : (
-                      <View className="rounded-2xl border border-border bg-card">
+                      <View style={{ borderRadius: RADIUS.md }} className="border border-border bg-card">
                         {tileContent}
                       </View>
                     )}

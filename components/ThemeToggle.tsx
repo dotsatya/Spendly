@@ -1,5 +1,6 @@
 import { View, Text, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { CONTROL_HEIGHT, RADIUS, SPACE, TYPE_SCALE } from '@/constants/designTokens';
 import { useAppTheme, useThemeColors, ThemePreference } from '@/lib/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -27,7 +28,9 @@ export default function ThemeToggle({ className = '' }: ThemeToggleProps) {
 
   return (
     // Track: gray rounded box that holds the options
-    <View className={`flex-row items-center rounded-2xl bg-secondary p-1 ${className}`}>
+    <View
+      style={{ borderRadius: RADIUS.md, padding: SPACE.tight }}
+      className={`flex-row items-center bg-secondary ${className}`}>
       {THEME_OPTIONS.map((option) => {
         const isSelected = themePreference === option.key;
 
@@ -40,7 +43,14 @@ export default function ThemeToggle({ className = '' }: ThemeToggleProps) {
             accessibilityRole="button"
             accessibilityLabel={`${option.label} theme`}
             accessibilityState={{ selected: isSelected }}
-            className={`flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 active:opacity-80 ${
+            style={{
+              flex: 1,
+              height: CONTROL_HEIGHT.segment,
+              borderRadius: RADIUS.md - SPACE.tight,
+              paddingHorizontal: SPACE.xs,
+              gap: SPACE.tight,
+            }}
+            className={`flex-row items-center justify-center active:opacity-80 ${
               isSelected ? 'bg-primary' : ''
             }`}>
             <Ionicons
@@ -49,9 +59,8 @@ export default function ThemeToggle({ className = '' }: ThemeToggleProps) {
               color={isSelected ? colors.primaryForeground : colors.mutedForeground}
             />
             <Text
-              className={`text-xs font-semibold ${
-                isSelected ? 'text-primary-foreground' : 'text-muted-foreground'
-              }`}>
+              style={TYPE_SCALE.caption}
+              className={isSelected ? 'text-primary-foreground' : 'text-muted-foreground'}>
               {option.label}
             </Text>
           </Pressable>

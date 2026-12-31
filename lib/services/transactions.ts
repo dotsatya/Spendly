@@ -69,6 +69,7 @@ export async function createTransaction(
 
 // Delete then reverse the balance effect, same sequential-calls caveat as
 // createTransaction — a failure on the reversal is returned, not swallowed.
+// Guards against double-deletion by checking whether a row was actually deleted.
 export async function deleteTransaction(
   supabase: SupabaseClient,
   transactionId: string,
@@ -76,12 +77,15 @@ export async function deleteTransaction(
   amount: number,
   type: TransactionType
 ) {
-  const { error: deleteError } = await supabase
+  const { data: deletedRow, error: deleteError } = await supabase
     .from("transactions")
     .delete()
-    .eq("id", transactionId);
+    .eq("id", transactionId)
+    .select("id")
+    .maybeSingle();
 
-  if (deleteError) return { error: deleteError };
+  if (deleteError) return { error: deleteError, alreadyDeleted: false };
+  if (!deletedRow) return { error: null, alreadyDeleted: true };
 
   const { data: account, error: fetchError } = await supabase
     .from("accounts")
@@ -89,7 +93,7 @@ export async function deleteTransaction(
     .eq("id", accountId)
     .single();
 
-  if (fetchError) return { error: fetchError };
+  if (fetchError) return { error: fetchError, alreadyDeleted: false };
 
   const delta = type === "INCOME" ? -amount : amount;
 
@@ -98,7 +102,7 @@ export async function deleteTransaction(
     .update({ balance: account.balance + delta })
     .eq("id", accountId);
 
-  if (balanceError) return { error: balanceError };
+  if (balanceError) return { error: balanceError, alreadyDeleted: false };
 
-  return { error: null };
+  return { error: null, alreadyDeleted: false };
 }

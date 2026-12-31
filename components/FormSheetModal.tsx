@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
+  Keyboard,
   Modal,
+  Platform,
   Pressable,
+  ScrollView,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +18,7 @@ import { useAppTheme, useThemeColors } from '@/lib/theme';
 
 /**
  * Reusable overlay glass sheet for forms and confirmations.
- * Uses 8pt grid spacing, 4-size type scale, backdrop blur, and top-edge specular highlight.
+ * Handles Android/iOS keyboard avoidance without double-padding or status-bar clipping.
  */
 export function FormSheetModal({
   visible,
@@ -33,7 +36,40 @@ export function FormSheetModal({
   const colors = useThemeColors();
   const { isDark } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const overlaySpec = isDark ? GLASS_SURFACE.dark.overlay : GLASS_SURFACE.light.overlay;
+
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [containerHeight, setContainerHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const effectiveKeyboardHeight = visible ? keyboardHeight : 0;
+  const didSystemResize =
+    Platform.OS === 'android' &&
+    effectiveKeyboardHeight > 0 &&
+    containerHeight > 0 &&
+    containerHeight <= windowHeight - effectiveKeyboardHeight * 0.5;
+
+  const bottomOffset = didSystemResize ? 0 : effectiveKeyboardHeight;
+  const effectiveViewportHeight =
+    (containerHeight > 0 ? containerHeight : windowHeight) - bottomOffset;
+  const maxSheetHeight = Math.max(240, effectiveViewportHeight - insets.top - SPACE.sm);
 
   return (
     <Modal
@@ -42,7 +78,9 @@ export function FormSheetModal({
       transparent
       statusBarTranslucent
       onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end">
+      <View
+        onLayout={(e) => setContainerHeight(e.nativeEvent.layout.height)}
+        style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: bottomOffset }}>
         <Pressable
           onPress={onClose}
           className="absolute bottom-0 left-0 right-0 top-0 bg-black/55"
@@ -50,6 +88,7 @@ export function FormSheetModal({
 
         <View
           style={{
+            maxHeight: maxSheetHeight,
             borderTopLeftRadius: RADIUS.lg,
             borderTopRightRadius: RADIUS.lg,
             borderTopWidth: 1,
@@ -64,9 +103,13 @@ export function FormSheetModal({
             intensity={isDark ? 45 : 30}
             tint={isDark ? 'dark' : 'light'}
             style={{
+              maxHeight: maxSheetHeight,
               paddingHorizontal: SPACE.sm,
               paddingTop: SPACE.xs,
-              paddingBottom: Math.max(insets.bottom, SPACE.sm) + SPACE.xs,
+              paddingBottom:
+                effectiveKeyboardHeight > 0
+                  ? SPACE.sm
+                  : Math.max(insets.bottom, SPACE.sm) + SPACE.xs,
             }}>
             {/* Grab handle */}
             <View
@@ -112,10 +155,17 @@ export function FormSheetModal({
               </Pressable>
             </View>
 
-            <View style={{ marginTop: SPACE.sm }}>{children}</View>
+            <ScrollView
+              bounces={false}
+              nestedScrollEnabled
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              style={{ marginTop: SPACE.sm, flexShrink: 1 }}>
+              {children}
+            </ScrollView>
           </BlurView>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }
